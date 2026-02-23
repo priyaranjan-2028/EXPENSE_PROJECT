@@ -1,0 +1,292 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profile — SpendWise</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+  <style>
+    .avatar-large {
+      width: 88px; height: 88px;
+      background: linear-gradient(135deg, var(--accent), var(--green));
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 32px; color: white;
+      position: relative; cursor: pointer;
+      box-shadow: 0 0 30px rgba(124,106,247,0.4);
+    }
+    .avatar-edit {
+      position: absolute; bottom: 0; right: 0;
+      width: 26px; height: 26px;
+      background: var(--accent); border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; border: 2px solid var(--card);
+    }
+    .pref-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .pref-row:last-child { border-bottom: none; }
+    .pref-left { display: flex; align-items: center; gap: 12px; }
+    .pref-icon { width: 38px; height: 38px; border-radius: 10px; background: var(--bg3); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .pref-label { font-size: 14px; font-weight: 600; }
+    .pref-sub { font-size: 12px; color: var(--text3); margin-top: 1px; }
+    .toggle-switch {
+      width: 46px; height: 24px;
+      background: var(--border2);
+      border-radius: 12px;
+      cursor: pointer;
+      position: relative;
+      transition: background var(--transition);
+      border: none;
+    }
+    .toggle-switch.on { background: var(--accent); }
+    .toggle-switch::after {
+      content: '';
+      position: absolute;
+      width: 18px; height: 18px;
+      background: white;
+      border-radius: 50%;
+      top: 3px; left: 3px;
+      transition: transform var(--transition);
+    }
+    .toggle-switch.on::after { transform: translateX(22px); }
+    .stat-pill { display:flex; flex-direction:column; align-items:center; padding:14px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); }
+    .stat-pill-val { font-family:'Syne',sans-serif;font-weight:800;font-size:20px; }
+    .stat-pill-lbl { font-size:11px;color:var(--text3);margin-top:2px; }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <div id="sidebar-mount"></div>
+  <main class="main">
+    <div id="topbar-mount"></div>
+    <div class="page-content">
+      <div style="max-width:800px;margin:0 auto">
+
+        <div class="section-header mb-24">
+          <div class="section-title">My Profile</div>
+          <button onclick="saveAll()" class="btn btn-primary">💾 Save Changes</button>
+        </div>
+
+        <!-- Profile Header -->
+        <div class="card mb-24 animate-in">
+          <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap">
+            <div class="avatar-large" onclick="showToast('Photo upload coming soon!','warning')">
+              RK
+              <div class="avatar-edit">✏️</div>
+            </div>
+            <div style="flex:1;min-width:200px">
+              <div style="font-family:'Syne',sans-serif;font-size:24px;font-weight:800">Rohan Kumar</div>
+              <div style="color:var(--text3);font-size:14px;margin-top:2px">rohan.kumar@email.com</div>
+              <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+                <span class="badge badge-entertainment">Pro User</span>
+                <span style="font-size:12px;color:var(--text3)">Member since January 2024</span>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+              <div class="stat-pill"><div class="stat-pill-val">342</div><div class="stat-pill-lbl">Expenses</div></div>
+              <div class="stat-pill"><div class="stat-pill-val text-green">₹2.4L</div><div class="stat-pill-lbl">Tracked</div></div>
+              <div class="stat-pill"><div class="stat-pill-val">14</div><div class="stat-pill-lbl">Months</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Personal Info -->
+        <div class="card mb-24 animate-in">
+          <div class="card-header">
+            <div class="card-title">Personal Information</div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">First Name</label>
+              <input type="text" class="form-control" value="Rohan" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Last Name</label>
+              <input type="text" class="form-control" value="Kumar" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email Address</label>
+            <input type="email" class="form-control" value="rohan.kumar@email.com" />
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Phone Number</label>
+              <input type="tel" class="form-control" value="+91 98765 43210" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Currency</label>
+              <select class="form-control">
+                <option selected>₹ INR — Indian Rupee</option>
+                <option>$ USD — US Dollar</option>
+                <option>€ EUR — Euro</option>
+                <option>£ GBP — British Pound</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">City</label>
+              <input type="text" class="form-control" value="Bhubaneswar" />
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">State</label>
+              <input type="text" class="form-control" value="Odisha" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Preferences -->
+        <div class="card mb-24 animate-in">
+          <div class="card-header">
+            <div class="card-title">App Preferences</div>
+          </div>
+          <div class="pref-row">
+            <div class="pref-left">
+              <div class="pref-icon">🌙</div>
+              <div>
+                <div class="pref-label">Dark Mode</div>
+                <div class="pref-sub">Switch between dark and light themes</div>
+              </div>
+            </div>
+            <button class="toggle-switch on" id="dark-toggle" onclick="this.classList.toggle('on');toggleTheme()"></button>
+          </div>
+          <div class="pref-row">
+            <div class="pref-left">
+              <div class="pref-icon">🔔</div>
+              <div>
+                <div class="pref-label">Budget Alerts</div>
+                <div class="pref-sub">Notify when budget reaches 80% usage</div>
+              </div>
+            </div>
+            <button class="toggle-switch on" onclick="this.classList.toggle('on')"></button>
+          </div>
+          <div class="pref-row">
+            <div class="pref-left">
+              <div class="pref-icon">📧</div>
+              <div>
+                <div class="pref-label">Monthly Email Report</div>
+                <div class="pref-sub">Receive summary at end of each month</div>
+              </div>
+            </div>
+            <button class="toggle-switch on" onclick="this.classList.toggle('on')"></button>
+          </div>
+          <div class="pref-row">
+            <div class="pref-left">
+              <div class="pref-icon">📱</div>
+              <div>
+                <div class="pref-label">Daily Reminder</div>
+                <div class="pref-sub">Remind to log expenses at 9 PM</div>
+              </div>
+            </div>
+            <button class="toggle-switch" onclick="this.classList.toggle('on')"></button>
+          </div>
+          <div class="pref-row">
+            <div class="pref-left">
+              <div class="pref-icon">🔒</div>
+              <div>
+                <div class="pref-label">Two-Factor Authentication</div>
+                <div class="pref-sub">Extra security for your account</div>
+              </div>
+            </div>
+            <button class="toggle-switch" onclick="this.classList.toggle('on');showToast('2FA setup required','warning')"></button>
+          </div>
+        </div>
+
+        <!-- Change Password -->
+        <div class="card mb-24 animate-in">
+          <div class="card-header">
+            <div class="card-title">Change Password</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Current Password</label>
+            <input type="password" class="form-control" placeholder="Enter current password" />
+          </div>
+          <div class="form-grid">
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">New Password</label>
+              <input type="password" class="form-control" placeholder="New password" />
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">Confirm Password</label>
+              <input type="password" class="form-control" placeholder="Repeat new password" />
+            </div>
+          </div>
+          <div style="margin-top:16px">
+            <button onclick="showToast('Password updated!','success')" class="btn btn-outline">🔒 Update Password</button>
+          </div>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="card animate-in" style="border-color:rgba(240,90,126,0.3)">
+          <div class="card-header">
+            <div class="card-title text-red">Danger Zone</div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+            <div>
+              <div style="font-weight:600;font-size:14px;margin-bottom:2px">Export All Data</div>
+              <div style="font-size:12px;color:var(--text3)">Download all your expense data as JSON</div>
+            </div>
+            <button onclick="showToast('Data export started!','success')" class="btn btn-outline">📦 Export All</button>
+          </div>
+          <div style="border-top:1px solid var(--border);margin:16px 0"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+            <div>
+              <div style="font-weight:600;font-size:14px;color:var(--red);margin-bottom:2px">Delete Account</div>
+              <div style="font-size:12px;color:var(--text3)">Permanently delete account and all data. This cannot be undone.</div>
+            </div>
+            <button onclick="openModal('delete-account-modal')" class="btn btn-danger">🗑 Delete Account</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Delete Account Modal -->
+<div class="modal-overlay" id="delete-account-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title text-red">⚠️ Delete Account</div>
+      <button onclick="closeModal('delete-account-modal')" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:20px">✕</button>
+    </div>
+    <p style="color:var(--text2);font-size:14px;margin-bottom:16px">This will permanently delete your account, all expenses, categories, and budget data. This action <strong style="color:var(--red)">cannot be undone</strong>.</p>
+    <div class="form-group">
+      <label class="form-label">Type "DELETE" to confirm</label>
+      <input type="text" class="form-control" id="delete-confirm-input" placeholder="DELETE" />
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button onclick="closeModal('delete-account-modal')" class="btn btn-outline">Cancel</button>
+      <button onclick="confirmDeleteAccount()" class="btn btn-danger">Delete Forever</button>
+    </div>
+  </div>
+</div>
+
+<script src="{% static 'js/app.js' %}"></script>
+<script>
+  document.getElementById('sidebar-mount').innerHTML = renderSidebar('profile');
+  document.getElementById('topbar-mount').innerHTML = renderTopbar('My Profile');
+
+  function saveAll() { showToast('Profile saved successfully!', 'success'); }
+
+  function confirmDeleteAccount() {
+    const val = document.getElementById('delete-confirm-input').value;
+    if (val !== 'DELETE') { showToast('Type DELETE to confirm','error'); return; }
+    showToast('Account deleted. Goodbye!', 'error');
+    setTimeout(() => window.location.href = 'login.html', 1500);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    initTheme();
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    if (!isDark) document.getElementById('dark-toggle').classList.remove('on');
+  });
+</script>
+</body>
+</html>

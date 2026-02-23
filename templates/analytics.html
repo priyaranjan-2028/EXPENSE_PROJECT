@@ -1,0 +1,272 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analytics — SpendWise</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+  <style>
+    .tab-nav { display:flex;gap:4px;background:var(--bg3);border-radius:10px;padding:4px;margin-bottom:24px; }
+    .tab-btn { flex:1;padding:8px;border-radius:8px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:600;color:var(--text2);font-family:inherit;transition:all var(--transition);text-align:center; }
+    .tab-btn.active { background:var(--card);color:var(--text);box-shadow:var(--shadow-sm); }
+    .insight-chip {
+      display:flex;align-items:flex-start;gap:12px;
+      padding:14px;background:var(--bg3);border:1px solid var(--border);
+      border-radius:var(--radius-sm);
+    }
+    .insight-icon { font-size:22px;flex-shrink:0; }
+    .insight-text { font-size:13px;color:var(--text2);line-height:1.5; }
+    .insight-text strong { color:var(--text); }
+    .chart-period { display:flex;gap:4px; }
+    .period-btn { padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:none;cursor:pointer;font-size:12px;font-weight:600;color:var(--text3);font-family:inherit;transition:all var(--transition); }
+    .period-btn.active,.period-btn:hover { border-color:var(--accent);color:var(--accent2);background:rgba(124,106,247,0.08); }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <div id="sidebar-mount"></div>
+  <main class="main">
+    <div id="topbar-mount"></div>
+    <div class="page-content">
+
+      <div class="section-header mb-24">
+        <div>
+          <div class="section-title">Analytics</div>
+          <div style="font-size:13px;color:var(--text3)">Deep dive into your spending patterns</div>
+        </div>
+        <a href="export.html" class="btn btn-outline">⬇️ Export Report</a>
+      </div>
+
+      <!-- Tab Navigation -->
+      <div class="tab-nav" id="tab-nav">
+        <button class="tab-btn active" onclick="switchTab('overview',this)">Overview</button>
+        <button class="tab-btn" onclick="switchTab('trends',this)">Trends</button>
+        <button class="tab-btn" onclick="switchTab('categories',this)">Categories</button>
+        <button class="tab-btn" onclick="switchTab('insights',this)">AI Insights</button>
+      </div>
+
+      <!-- Overview Tab -->
+      <div id="tab-overview">
+        <!-- Stats Row -->
+        <div class="stats-grid mb-24">
+          <div class="stat-card purple animate-in">
+            <div class="stat-icon purple">📅</div>
+            <div class="stat-label">Avg Monthly</div>
+            <div class="stat-value">₹35,220</div>
+            <div class="stat-sub">Last 6 months</div>
+          </div>
+          <div class="stat-card green animate-in">
+            <div class="stat-icon green">📉</div>
+            <div class="stat-label">Best Month</div>
+            <div class="stat-value">₹29,800</div>
+            <div class="stat-sub">November 2025</div>
+          </div>
+          <div class="stat-card red animate-in">
+            <div class="stat-icon red">📈</div>
+            <div class="stat-label">Peak Month</div>
+            <div class="stat-value">₹42,000</div>
+            <div class="stat-sub">December 2025</div>
+          </div>
+          <div class="stat-card orange animate-in">
+            <div class="stat-icon orange">💸</div>
+            <div class="stat-label">YTD Total</div>
+            <div class="stat-value">₹72,820</div>
+            <div class="stat-sub">Jan–Feb 2026</div>
+          </div>
+        </div>
+
+        <div class="grid-2 mb-24">
+          <!-- Pie -->
+          <div class="card animate-in">
+            <div class="card-header">
+              <div class="card-title">Category Distribution</div>
+              <span style="font-size:13px;color:var(--text3)">All time</span>
+            </div>
+            <div style="height:220px">
+              <canvas id="pie-overview"></canvas>
+            </div>
+          </div>
+          <!-- Spending by day of week -->
+          <div class="card animate-in">
+            <div class="card-header">
+              <div class="card-title">Spend by Day of Week</div>
+            </div>
+            <div style="height:220px">
+              <canvas id="weekday-chart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- 12-month line -->
+        <div class="card animate-in">
+          <div class="card-header">
+            <div class="card-title">12-Month Spending History</div>
+            <div class="chart-period">
+              <button class="period-btn active" onclick="setPeriod('3m',this)">3M</button>
+              <button class="period-btn" onclick="setPeriod('6m',this)">6M</button>
+              <button class="period-btn" onclick="setPeriod('1y',this)">1Y</button>
+            </div>
+          </div>
+          <div style="height:200px">
+            <canvas id="history-chart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Trends Tab (hidden) -->
+      <div id="tab-trends" style="display:none">
+        <div class="grid-2 mb-24">
+          <div class="card animate-in">
+            <div class="card-header"><div class="card-title">Daily Spending Trend</div></div>
+            <div style="height:220px"><canvas id="trend-daily"></canvas></div>
+          </div>
+          <div class="card animate-in">
+            <div class="card-header"><div class="card-title">Spending Forecast (Next 7 Days)</div></div>
+            <div style="height:220px"><canvas id="trend-forecast"></canvas></div>
+          </div>
+        </div>
+        <div class="card animate-in">
+          <div class="card-header"><div class="card-title">Weekly Average (Last 12 Weeks)</div></div>
+          <div style="height:180px"><canvas id="trend-weekly"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Categories Tab (hidden) -->
+      <div id="tab-categories" style="display:none">
+        <div class="card animate-in mb-24">
+          <div class="card-header"><div class="card-title">Category Spending Over Months</div></div>
+          <div style="height:260px"><canvas id="cat-stacked"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Insights Tab (hidden) -->
+      <div id="tab-insights" style="display:none">
+        <div style="display:flex;flex-direction:column;gap:12px" class="animate-in">
+          <div class="insight-chip">
+            <div class="insight-icon">🍔</div>
+            <div class="insight-text"><strong>Food spending is 32%</strong> of your total — higher than the recommended 20–25%. You spent ₹680 on average per weekend dining out. Cooking at home on weekends could save ₹5,400/month.</div>
+          </div>
+          <div class="insight-chip">
+            <div class="insight-icon">📅</div>
+            <div class="insight-text"><strong>Fridays are your highest spending day</strong> averaging ₹3,400 vs ₹1,200 on weekdays. Consider setting a Friday spending limit.</div>
+          </div>
+          <div class="insight-chip">
+            <div class="insight-icon">📉</div>
+            <div class="insight-text"><strong>Great progress!</strong> Your spending decreased 8.3% vs last month. At this rate, you'll save ₹24,000 extra by year end.</div>
+          </div>
+          <div class="insight-chip">
+            <div class="insight-icon">🔔</div>
+            <div class="insight-text"><strong>3 recurring subscriptions detected:</strong> Netflix (₹649), Spotify (₹179), Amazon Prime (₹299). Total: ₹1,127/month.</div>
+          </div>
+          <div class="insight-chip">
+            <div class="insight-icon">🏥</div>
+            <div class="insight-text"><strong>Health spending is well controlled</strong> at ₹3,850 — within your ₹8,000 budget. You may want to increase investment in preventive care.</div>
+          </div>
+          <div class="insight-chip">
+            <div class="insight-icon">🎯</div>
+            <div class="insight-text"><strong>Goal projection:</strong> If you maintain current spending, you'll have ₹16,180 surplus by end of February — consider allocating to savings.</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="{% static 'js/app.js' %}"></script>
+<script>
+  document.getElementById('sidebar-mount').innerHTML = renderSidebar('analytics');
+  document.getElementById('topbar-mount').innerHTML = renderTopbar('Analytics');
+
+  const cg = { grid:'rgba(255,255,255,0.05)', text:'#9090b0' };
+  let chartsInit = {};
+
+  function switchTab(tab, btn) {
+    document.querySelectorAll('[id^="tab-"]').forEach(el => el.style.display='none');
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-'+tab).style.display='block';
+    btn.classList.add('active');
+    if (!chartsInit[tab]) { initTabCharts(tab); chartsInit[tab]=true; }
+  }
+
+  function setPeriod(p, btn) {
+    document.querySelectorAll('.period-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function initTabCharts(tab) {
+    Chart.defaults.font.family = "'DM Sans', sans-serif";
+    if (tab==='trends') {
+      new Chart(document.getElementById('trend-daily'), {
+        type:'line',
+        data:{
+          labels:Array.from({length:21},(_,i)=>`Feb ${i+1}`),
+          datasets:[{label:'Spend',data:[820,1200,450,2100,680,1850,0,3200,1100,780,1450,0,2800,920,1640,500,1200,2400,1800,650,2150],borderColor:'#7c6af7',backgroundColor:'rgba(124,106,247,0.1)',fill:true,tension:0.4,pointRadius:3,borderWidth:2}]
+        },
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{grid:{color:cg.grid},ticks:{color:cg.text,callback:v=>'₹'+v.toLocaleString()}},x:{grid:{display:false},ticks:{color:cg.text,maxTicksLimit:8}}}}
+      });
+      new Chart(document.getElementById('trend-forecast'), {
+        type:'line',
+        data:{
+          labels:['Feb 21','Feb 22','Feb 23','Feb 24','Feb 25','Feb 26','Feb 27'],
+          datasets:[
+            {label:'Actual',data:[2150,null,null,null,null,null,null],borderColor:'#7c6af7',backgroundColor:'rgba(124,106,247,0.08)',fill:true,tension:0.4,pointRadius:4,borderWidth:2},
+            {label:'Forecast',data:[2150,1800,2400,1200,3100,1600,2000],borderColor:'#22d3a5',backgroundColor:'rgba(34,211,165,0.05)',fill:true,tension:0.4,pointRadius:4,borderWidth:2,borderDash:[6,3]}
+          ]
+        },
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:cg.text,font:{size:12}}}},scales:{y:{grid:{color:cg.grid},ticks:{color:cg.text,callback:v=>'₹'+v.toLocaleString()}},x:{grid:{display:false},ticks:{color:cg.text}}}}
+      });
+      new Chart(document.getElementById('trend-weekly'), {
+        type:'bar',
+        data:{labels:['W1','W2','W3','W4','W5','W6','W7','W8','W9','W10','W11','W12'],datasets:[{label:'Weekly Avg',data:[8400,7200,9800,6400,11200,8900,7600,9400,8100,7800,10200,8640],backgroundColor:'rgba(124,106,247,0.7)',borderRadius:4}]},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{grid:{color:cg.grid},ticks:{color:cg.text,callback:v=>'₹'+v.toLocaleString()}},x:{grid:{display:false},ticks:{color:cg.text}}}}
+      });
+    }
+    if (tab==='categories') {
+      new Chart(document.getElementById('cat-stacked'), {
+        type:'bar',
+        data:{
+          labels:['Sep','Oct','Nov','Dec','Jan','Feb'],
+          datasets:[
+            {label:'Food',data:[10800,11200,9800,13200,11500,11200],backgroundColor:'#f0a05a',borderRadius:2},
+            {label:'Travel',data:[5200,6800,5400,7200,6100,6400],backgroundColor:'#5a9af0',borderRadius:2},
+            {label:'Bills',data:[8200,8500,7900,9100,8800,8970],backgroundColor:'#f05a7e',borderRadius:2},
+            {label:'Health',data:[2800,3100,2400,4200,3600,3850],backgroundColor:'#22d3a5',borderRadius:2},
+            {label:'Entertainment',data:[4200,4900,4300,8300,7800,4400],backgroundColor:'#a594ff',borderRadius:2},
+          ]
+        },
+        options:{responsive:true,maintainAspectRatio:false,scales:{y:{stacked:true,grid:{color:cg.grid},ticks:{color:cg.text,callback:v=>'₹'+v.toLocaleString()}},x:{stacked:true,grid:{display:false},ticks:{color:cg.text}}},plugins:{legend:{labels:{color:cg.text,font:{size:12}}}}}
+      });
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    initTheme();
+    Chart.defaults.font.family = "'DM Sans', sans-serif";
+
+    new Chart(document.getElementById('pie-overview'), {
+      type:'doughnut',
+      data:{labels:['Food','Travel','Bills','Health','Entertainment'],datasets:[{data:[11200,6400,8970,3850,4400],backgroundColor:['#f0a05a','#5a9af0','#f05a7e','#22d3a5','#a594ff'],borderWidth:3,borderColor:'var(--card)',cutout:'65%'}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:cg.text,font:{size:12},padding:12}}}}
+    });
+
+    new Chart(document.getElementById('weekday-chart'), {
+      type:'bar',
+      data:{labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],datasets:[{label:'Avg Spend',data:[980,1200,850,1100,3400,2800,1600],backgroundColor:['rgba(124,106,247,0.6)','rgba(124,106,247,0.6)','rgba(124,106,247,0.6)','rgba(124,106,247,0.6)','rgba(240,90,126,0.8)','rgba(240,160,90,0.7)','rgba(240,160,90,0.5)'],borderRadius:4}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{grid:{color:cg.grid},ticks:{color:cg.text,callback:v=>'₹'+v.toLocaleString()}},x:{grid:{display:false},ticks:{color:cg.text}}}}
+    });
+
+    new Chart(document.getElementById('history-chart'), {
+      type:'line',
+      data:{labels:['Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb'],datasets:[{label:'Monthly Total',data:[28000,31000,33000,29000,35000,32000,31200,34500,29800,42000,38000,34820],borderColor:'#7c6af7',backgroundColor:'rgba(124,106,247,0.08)',fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'#7c6af7',pointBorderColor:'var(--card)',pointBorderWidth:2}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{grid:{color:cg.grid},ticks:{color:cg.text,callback:v=>'₹'+v.toLocaleString()}},x:{grid:{display:false},ticks:{color:cg.text}}}}
+    });
+
+    chartsInit['overview'] = true;
+  });
+</script>
+</body>
+</html>

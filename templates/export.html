@@ -1,0 +1,304 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Export — SpendWise</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+  <style>
+    .export-option {
+      background:var(--card); border:1.5px solid var(--border);
+      border-radius:var(--radius); padding:24px;
+      cursor:pointer; transition:all var(--transition);
+      display:flex; flex-direction:column; align-items:center;
+      text-align:center; gap:12px; position:relative;
+      overflow:hidden;
+    }
+    .export-option::before { content:'';position:absolute;top:0;left:0;right:0;height:3px; }
+    .export-option.csv::before { background:var(--green); }
+    .export-option.pdf::before { background:var(--red); }
+    .export-option.excel::before { background:var(--blue); }
+    .export-option:hover { transform:translateY(-3px); box-shadow:var(--shadow); }
+    .export-option.csv:hover { border-color:rgba(34,211,165,0.4); }
+    .export-option.pdf:hover { border-color:rgba(240,90,126,0.4); }
+    .export-option.excel:hover { border-color:rgba(90,154,240,0.4); }
+    .export-big-icon { font-size:40px; }
+    .export-title { font-family:'Syne',sans-serif;font-weight:700;font-size:16px; }
+    .export-desc { font-size:12px;color:var(--text3); }
+    .progress-ring { position:relative; }
+    .download-bar {
+      position:fixed; bottom:24px; right:24px;
+      background:var(--card); border:1px solid var(--border);
+      border-radius:var(--radius); padding:16px 20px;
+      display:flex;align-items:center;gap:14px;
+      box-shadow:var(--shadow); z-index:200;
+      min-width:280px;
+      transform:translateY(100px); opacity:0;
+      transition:all var(--transition);
+    }
+    .download-bar.visible { transform:translateY(0); opacity:1; }
+    .history-item2 { display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border); }
+    .history-item2:last-child{border-bottom:none;}
+    .filter-chip-bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+    .filter-chip{padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:var(--bg3);font-size:12px;color:var(--text2);cursor:pointer;transition:all var(--transition);}
+    .filter-chip.active,.filter-chip:hover{border-color:var(--accent);color:var(--accent2);background:rgba(124,106,247,0.08);}
+  </style>
+</head>
+<body>
+<div class="layout">
+  <div id="sidebar-mount"></div>
+  <main class="main">
+    <div id="topbar-mount"></div>
+    <div class="page-content">
+
+      <div class="section-header mb-24">
+        <div>
+          <div class="section-title">Export Data</div>
+          <div style="font-size:13px;color:var(--text3)">Download your expense reports</div>
+        </div>
+      </div>
+
+      <!-- Export Format Cards -->
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px">
+        <div class="export-option csv animate-in" onclick="selectFormat('csv',this)">
+          <div class="export-big-icon">📄</div>
+          <div class="export-title">CSV</div>
+          <div class="export-desc">Comma-separated values. Works with Excel, Google Sheets, and any spreadsheet tool.</div>
+          <button class="btn btn-success btn-sm">Select CSV</button>
+        </div>
+        <div class="export-option pdf animate-in" onclick="selectFormat('pdf',this)">
+          <div style="position:absolute;top:14px;right:14px;background:var(--accent);color:white;font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px">POPULAR</div>
+          <div class="export-big-icon">📋</div>
+          <div class="export-title">PDF Report</div>
+          <div class="export-desc">Professional formatted report with charts and summaries. Great for records.</div>
+          <button class="btn btn-danger btn-sm">Select PDF</button>
+        </div>
+        <div class="export-option excel animate-in" onclick="selectFormat('excel',this)">
+          <div class="export-big-icon">📊</div>
+          <div class="export-title">Excel (XLSX)</div>
+          <div class="export-desc">Full Excel workbook with multiple sheets, formatting, and formulas.</div>
+          <button class="btn btn-outline btn-sm" style="color:var(--blue);border-color:rgba(90,154,240,0.4)">Select Excel</button>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div class="card mb-24 animate-in">
+        <div class="card-header">
+          <div class="card-title">Export Options</div>
+        </div>
+
+        <div class="form-grid mb-16">
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">Date Range</label>
+            <select class="form-control" id="date-range-select" onchange="toggleCustom(this.value)">
+              <option>This Month</option>
+              <option>Last Month</option>
+              <option>Last 3 Months</option>
+              <option>Last 6 Months</option>
+              <option>This Year</option>
+              <option value="custom">Custom Range</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">Report Type</label>
+            <select class="form-control">
+              <option>All Expenses</option>
+              <option>Category Summary</option>
+              <option>Monthly Summary</option>
+              <option>Budget vs Actual</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="custom-range" style="display:none" class="form-grid mb-16">
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">From</label>
+            <input type="date" class="form-control" />
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">To</label>
+            <input type="date" class="form-control" />
+          </div>
+        </div>
+
+        <div class="form-group mb-0">
+          <label class="form-label">Filter by Category</label>
+          <div class="filter-chip-bar">
+            <span class="filter-chip active" onclick="this.classList.toggle('active')">All Categories</span>
+            <span class="filter-chip" onclick="this.classList.toggle('active')">🍔 Food</span>
+            <span class="filter-chip" onclick="this.classList.toggle('active')">🚌 Travel</span>
+            <span class="filter-chip" onclick="this.classList.toggle('active')">💡 Bills</span>
+            <span class="filter-chip" onclick="this.classList.toggle('active')">💊 Health</span>
+            <span class="filter-chip" onclick="this.classList.toggle('active')">🛍️ Shopping</span>
+            <span class="filter-chip" onclick="this.classList.toggle('active')">🎬 Entertainment</span>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:12px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);cursor:pointer">
+            <input type="checkbox" checked style="accent-color:var(--accent)" /> Include charts & graphs
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);cursor:pointer">
+            <input type="checkbox" checked style="accent-color:var(--accent)" /> Include budget comparison
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);cursor:pointer">
+            <input type="checkbox" style="accent-color:var(--accent)" /> Include personal details
+          </label>
+        </div>
+      </div>
+
+      <!-- Preview & Download -->
+      <div class="grid-2 mb-24">
+        <div class="card animate-in">
+          <div class="card-header">
+            <div class="card-title">Export Preview</div>
+          </div>
+          <div id="export-preview" style="background:var(--bg3);border-radius:var(--radius-sm);padding:20px;min-height:160px">
+            <div style="font-size:12px;color:var(--text3);margin-bottom:12px;text-transform:uppercase;letter-spacing:1px">PREVIEW</div>
+            <div id="preview-content">
+              <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700;margin-bottom:4px">SpendWise Report</div>
+              <div style="font-size:12px;color:var(--text3);margin-bottom:12px">February 2026 • PDF Format</div>
+              <div style="display:flex;flex-direction:column;gap:4px">
+                <div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid var(--border)">
+                  <span style="color:var(--text2)">Total Expenses</span><strong>₹34,820</strong>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid var(--border)">
+                  <span style="color:var(--text2)">Transactions</span><strong>86</strong>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0">
+                  <span style="color:var(--text2)">Date Range</span><strong>Feb 1–21, 2026</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:12px;font-size:12px;color:var(--text3)">
+            Estimated file size: <strong id="file-size">~2.4 MB</strong>
+          </div>
+        </div>
+
+        <div class="card animate-in">
+          <div class="card-header">
+            <div class="card-title">Ready to Download</div>
+          </div>
+          <div style="text-align:center;padding:20px 0">
+            <div style="font-size:52px;margin-bottom:12px" id="dl-icon">📋</div>
+            <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:18px;margin-bottom:4px" id="dl-format">PDF Report</div>
+            <div style="font-size:13px;color:var(--text3);margin-bottom:24px">February 2026 • 86 transactions</div>
+
+            <button onclick="startDownload()" class="btn btn-primary btn-lg btn-full" id="dl-btn">
+              ⬇️ Download PDF Report
+            </button>
+            <div style="margin-top:12px">
+              <button onclick="sendEmail()" class="btn btn-outline btn-full">
+                📧 Send to Email
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Download History -->
+      <div class="card animate-in">
+        <div class="card-header">
+          <div class="card-title">Download History</div>
+        </div>
+        <div>
+          <div class="history-item2">
+            <span style="font-size:20px">📋</span>
+            <div style="flex:1">
+              <div style="font-weight:600;font-size:14px">January_2026_Report.pdf</div>
+              <div style="font-size:12px;color:var(--text3)">Downloaded Feb 1, 2026 • 2.1 MB</div>
+            </div>
+            <button class="btn btn-outline btn-sm">⬇️ Re-download</button>
+          </div>
+          <div class="history-item2">
+            <span style="font-size:20px">📄</span>
+            <div style="flex:1">
+              <div style="font-weight:600;font-size:14px">Q4_2025_Expenses.csv</div>
+              <div style="font-size:12px;color:var(--text3)">Downloaded Jan 3, 2026 • 48 KB</div>
+            </div>
+            <button class="btn btn-outline btn-sm">⬇️ Re-download</button>
+          </div>
+          <div class="history-item2">
+            <span style="font-size:20px">📊</span>
+            <div style="flex:1">
+              <div style="font-weight:600;font-size:14px">December_2025_Report.xlsx</div>
+              <div style="font-size:12px;color:var(--text3)">Downloaded Jan 1, 2026 • 1.8 MB</div>
+            </div>
+            <button class="btn btn-outline btn-sm">⬇️ Re-download</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- Download Progress Bar -->
+<div class="download-bar" id="dl-bar">
+  <div style="font-size:20px">⬇️</div>
+  <div style="flex:1">
+    <div style="font-size:13px;font-weight:600;margin-bottom:4px" id="dl-label">Generating PDF...</div>
+    <div class="progress-bar" style="height:5px"><div class="progress-fill purple" id="dl-progress" style="width:0%;transition:width 0.3s ease"></div></div>
+  </div>
+  <div style="font-size:13px;color:var(--text3)" id="dl-pct">0%</div>
+</div>
+
+<script src="{% static 'js/app.js' %}"></script>
+<script>
+  document.getElementById('sidebar-mount').innerHTML = renderSidebar('export');
+  document.getElementById('topbar-mount').innerHTML = renderTopbar('Export');
+
+  const formats = {
+    csv:{ icon:'📄', label:'CSV Export', size:'~48 KB', btnText:'⬇️ Download CSV File' },
+    pdf:{ icon:'📋', label:'PDF Report', size:'~2.4 MB', btnText:'⬇️ Download PDF Report' },
+    excel:{ icon:'📊', label:'Excel Workbook', size:'~1.8 MB', btnText:'⬇️ Download Excel File' },
+  };
+
+  let selectedFmt = 'pdf';
+
+  function selectFormat(fmt, el) {
+    selectedFmt = fmt;
+    const f = formats[fmt];
+    document.getElementById('dl-icon').textContent = f.icon;
+    document.getElementById('dl-format').textContent = f.label;
+    document.getElementById('file-size').textContent = f.size;
+    document.getElementById('dl-btn').textContent = f.btnText;
+  }
+
+  function toggleCustom(val) {
+    document.getElementById('custom-range').style.display = val==='custom' ? 'grid' : 'none';
+  }
+
+  function startDownload() {
+    const bar = document.getElementById('dl-bar');
+    const prog = document.getElementById('dl-progress');
+    const pct = document.getElementById('dl-pct');
+    const label = document.getElementById('dl-label');
+    bar.classList.add('visible');
+    let p = 0;
+    const int = setInterval(() => {
+      p += Math.random()*15;
+      if (p > 100) p = 100;
+      prog.style.width = p + '%';
+      pct.textContent = Math.round(p) + '%';
+      if (p >= 100) {
+        clearInterval(int);
+        label.textContent = '✓ Download complete!';
+        prog.style.background = 'var(--green)';
+        showToast('File downloaded successfully!', 'success');
+        setTimeout(() => bar.classList.remove('visible'), 3000);
+      }
+    }, 200);
+  }
+
+  function sendEmail() {
+    showToast('Report sent to your email!', 'success');
+  }
+
+  document.addEventListener('DOMContentLoaded', () => initTheme());
+</script>
+</body>
+</html>

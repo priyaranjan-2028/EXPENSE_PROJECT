@@ -1,0 +1,247 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Categories — SpendWise</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+  <style>
+    .cat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: all var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+    .cat-card::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 4px;
+    }
+    .cat-card:hover { border-color: var(--border2); transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+    .cat-big-icon {
+      width: 52px; height: 52px;
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; flex-shrink: 0;
+    }
+    .cat-info { flex: 1; min-width: 0; }
+    .cat-name { font-weight: 700; font-size: 15px; margin-bottom: 3px; }
+    .cat-meta { font-size: 12px; color: var(--text3); }
+    .cat-stats { text-align: right; flex-shrink: 0; }
+    .cat-amount { font-family:'Syne',sans-serif; font-weight: 700; font-size: 16px; margin-bottom: 4px; }
+    .cat-count { font-size: 11px; color: var(--text3); }
+    .cat-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .default-badge { background:var(--bg3);border:1px solid var(--border);padding:2px 8px;border-radius:4px;font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:0.5px; }
+    .emoji-grid { display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:8px; }
+    .emoji-opt { font-size:20px;padding:6px;border-radius:6px;cursor:pointer;text-align:center;transition:background var(--transition);border:1.5px solid transparent; }
+    .emoji-opt:hover { background:var(--bg3); }
+    .emoji-opt.selected { border-color:var(--accent);background:rgba(124,106,247,0.1); }
+    .color-grid { display:flex;gap:8px;flex-wrap:wrap;margin-top:8px; }
+    .color-opt { width:28px;height:28px;border-radius:50%;cursor:pointer;border:2.5px solid transparent;transition:border-color var(--transition); }
+    .color-opt:hover,.color-opt.selected { border-color:white; }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <div id="sidebar-mount"></div>
+  <main class="main">
+    <div id="topbar-mount"></div>
+    <div class="page-content">
+
+      <div class="section-header mb-24">
+        <div>
+          <div class="section-title">Categories</div>
+          <div style="font-size:13px;color:var(--text3)">Manage expense categories</div>
+        </div>
+        <button class="btn btn-primary" onclick="openModal('add-cat-modal')">+ New Category</button>
+      </div>
+
+      <!-- Default Categories -->
+      <div class="mb-16">
+        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:12px">Default Categories</div>
+        <div style="display:flex;flex-direction:column;gap:10px" id="default-cats">
+          <!-- rendered by JS -->
+        </div>
+      </div>
+
+      <div style="margin:24px 0">
+        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:12px">Custom Categories</div>
+        <div style="display:flex;flex-direction:column;gap:10px" id="custom-cats"></div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- Add Category Modal -->
+<div class="modal-overlay" id="add-cat-modal">
+  <div class="modal" style="max-width:540px">
+    <div class="modal-header">
+      <div class="modal-title">Create New Category</div>
+      <button onclick="closeModal('add-cat-modal')" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:20px">✕</button>
+    </div>
+
+    <form onsubmit="addCategory(event)">
+      <div class="form-group">
+        <label class="form-label">Category Name *</label>
+        <input type="text" class="form-control" placeholder="e.g., Education, Gym, Rent..." id="cat-name" required />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Icon / Emoji *</label>
+        <input type="text" class="form-control" placeholder="Pick below or type your emoji" id="cat-emoji" maxlength="2" style="font-size:24px;text-align:center" />
+        <div class="emoji-grid">
+          ${['📚','🏋️','🏠','🐾','✈️','🎮','☕','🎁','🛒','🧴','🎓','💼','🏥','🌿','🎵','🚗'].map(e=>`<div class="emoji-opt" onclick="selectEmoji('${e}')">${e}</div>`).join('')}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Color</label>
+        <div class="color-grid" id="color-grid">
+          ${['#7c6af7','#22d3a5','#f05a7e','#f0a05a','#5a9af0','#f0d85a','#a594ff','#60d1b8'].map((c,i)=>
+            `<div class="color-opt ${i===0?'selected':''}" style="background:${c}" onclick="selectColor('${c}',this)"></div>`
+          ).join('')}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Monthly Budget Limit (₹)</label>
+        <input type="number" class="form-control" placeholder="Optional spending limit" min="0" />
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button type="button" onclick="closeModal('add-cat-modal')" class="btn btn-outline">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Category</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal-overlay" id="del-cat-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Delete Category</div>
+      <button onclick="closeModal('del-cat-modal')" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:20px">✕</button>
+    </div>
+    <p style="color:var(--text2);margin-bottom:16px;font-size:14px">Delete <strong id="del-cat-name" style="color:var(--text)">this category</strong>?</p>
+    <div class="alert alert-warning" style="margin-bottom:16px">⚠️ All expenses in this category will be moved to "Uncategorized".</div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button onclick="closeModal('del-cat-modal')" class="btn btn-outline">Cancel</button>
+      <button onclick="confirmDeleteCat()" class="btn btn-danger">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script src="{% static 'js/app.js' %}"></script>
+<script>
+  document.getElementById('sidebar-mount').innerHTML = renderSidebar('categories');
+  document.getElementById('topbar-mount').innerHTML = renderTopbar('Categories');
+
+  const defaults = [
+    { name:'Food', emoji:'🍔', color:'#f0a05a', amount:11200, count:34, bg:'var(--orange-bg)', border:'rgba(240,160,90,0.3)' },
+    { name:'Travel', emoji:'🚌', color:'#5a9af0', amount:6400, count:18, bg:'var(--blue-bg)', border:'rgba(90,154,240,0.3)' },
+    { name:'Bills', emoji:'💡', color:'#f05a7e', amount:8970, count:8, bg:'var(--red-bg)', border:'rgba(240,90,126,0.3)' },
+    { name:'Health', emoji:'💊', color:'#22d3a5', amount:3850, count:12, bg:'var(--green-bg)', border:'rgba(34,211,165,0.3)' },
+    { name:'Shopping', emoji:'🛍️', color:'#f0d85a', amount:2400, count:9, bg:'var(--yellow-bg)', border:'rgba(240,216,90,0.3)' },
+    { name:'Entertainment', emoji:'🎬', color:'#a594ff', amount:4400, count:5, bg:'rgba(124,106,247,0.1)', border:'rgba(124,106,247,0.3)' },
+  ];
+
+  let customCats = [
+    { name:'Education', emoji:'📚', color:'#7c6af7', amount:1200, count:3 },
+  ];
+  let pendingDelCat = null;
+
+  function catCardHTML(c, isDefault) {
+    return `
+      <div class="cat-card animate-in" style="--before-bg:${c.color}">
+        <div class="cat-big-icon" style="background:${c.bg||'var(--bg3)'}">
+          ${c.emoji}
+        </div>
+        <div class="cat-info">
+          <div class="cat-name">${c.name}</div>
+          <div class="cat-meta">${c.count} expenses this month</div>
+          <div style="margin-top:6px">
+            <div class="progress-bar" style="height:5px">
+              <div class="progress-fill" style="width:${Math.min(100,Math.round(c.amount/150))}%;background:${c.color}"></div>
+            </div>
+          </div>
+        </div>
+        <div class="cat-stats">
+          <div class="cat-amount" style="color:${c.color}">₹${c.amount.toLocaleString()}</div>
+          <div class="cat-count">this month</div>
+        </div>
+        <div class="cat-actions">
+          ${isDefault ? '<span class="default-badge">Default</span>' : `
+            <button class="btn btn-icon btn-outline btn-sm" title="Edit" onclick="editCat('${c.name}')">✏️</button>
+            <button class="btn btn-icon btn-danger btn-sm" title="Delete" onclick="deleteCat('${c.name}')">🗑️</button>
+          `}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderCats() {
+    document.getElementById('default-cats').innerHTML = defaults.map(c=>catCardHTML(c,true)).join('');
+    const customDiv = document.getElementById('custom-cats');
+    if (!customCats.length) {
+      customDiv.innerHTML = '<div style="text-align:center;padding:32px;color:var(--text3);font-size:14px">No custom categories yet. Create one above!</div>';
+    } else {
+      customDiv.innerHTML = customCats.map(c=>catCardHTML(c,false)).join('');
+    }
+  }
+
+  function selectEmoji(e) {
+    document.querySelectorAll('.emoji-opt').forEach(el=>el.classList.remove('selected'));
+    event.target.classList.add('selected');
+    document.getElementById('cat-emoji').value = e;
+  }
+
+  let selectedColor = '#7c6af7';
+  function selectColor(c, el) {
+    selectedColor = c;
+    document.querySelectorAll('.color-opt').forEach(e=>e.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  function addCategory(e) {
+    e.preventDefault();
+    const name = document.getElementById('cat-name').value.trim();
+    const emoji = document.getElementById('cat-emoji').value.trim() || '📂';
+    if (!name) { showToast('Enter category name','error'); return; }
+    customCats.push({ name, emoji, color: selectedColor, amount: 0, count: 0, bg: selectedColor+'22' });
+    renderCats();
+    closeModal('add-cat-modal');
+    showToast('Category created!', 'success');
+    document.getElementById('cat-name').value = '';
+    document.getElementById('cat-emoji').value = '';
+  }
+
+  function deleteCat(name) {
+    pendingDelCat = name;
+    document.getElementById('del-cat-name').textContent = name;
+    openModal('del-cat-modal');
+  }
+
+  function confirmDeleteCat() {
+    customCats = customCats.filter(c=>c.name!==pendingDelCat);
+    renderCats();
+    closeModal('del-cat-modal');
+    showToast('Category deleted','success');
+  }
+
+  function editCat(name) { showToast('Edit category: ' + name, 'warning'); }
+
+  document.addEventListener('DOMContentLoaded', () => { initTheme(); renderCats(); });
+</script>
+</body>
+</html>

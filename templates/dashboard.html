@@ -1,0 +1,349 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — SpendWise</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+  <style>
+    .recent-item {
+      display: flex; align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 14px;
+    }
+    .recent-item:last-child { border-bottom: none; }
+    .expense-icon {
+      width: 40px; height: 40px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; flex-shrink: 0;
+    }
+    .recent-info { flex: 1; min-width: 0; }
+    .recent-title { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+    .recent-meta { font-size: 12px; color: var(--text3); display: flex; align-items: center; gap: 6px; }
+    .recent-amount { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px; }
+    .budget-item { margin-bottom: 16px; }
+    .budget-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 13px; }
+    .quick-action {
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      padding: 20px 16px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      cursor: pointer; transition: all var(--transition);
+      text-decoration: none; color: var(--text2);
+    }
+    .quick-action:hover { border-color: var(--accent); color: var(--accent2); transform: translateY(-2px); background: var(--card2); }
+    .quick-action .qa-icon { font-size: 24px; }
+    .quick-action .qa-label { font-size: 12px; font-weight: 600; text-align: center; }
+    .greeting-strip {
+      background: linear-gradient(135deg, rgba(124,106,247,0.15), rgba(34,211,165,0.08));
+      border: 1px solid rgba(124,106,247,0.2);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 24px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+
+  <div id="sidebar-mount"></div>
+
+  <main class="main">
+    <div id="topbar-mount"></div>
+
+    <div class="page-content">
+      <!-- Greeting -->
+      <div class="greeting-strip animate-in">
+        <div>
+          <div style="font-size:13px;color:var(--text3);margin-bottom:4px">Good Morning 👋</div>
+          <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700">Rohan Kumar</div>
+          <div style="font-size:13px;color:var(--text2);margin-top:2px">February 2026 — You're 68% through your budget</div>
+        </div>
+        <a href="{% url 'add_expense' %}" class="btn btn-primary">+ Add Expense</a>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-grid mb-24">
+        <div class="stat-card purple animate-in">
+          <div class="stat-icon purple">📅</div>
+          <div class="stat-label">This Month</div>
+          <div class="stat-value">₹34,820</div>
+          <div class="stat-sub">of ₹51,000 budget</div>
+        </div>
+        <div class="stat-card green animate-in">
+          <div class="stat-icon green">📆</div>
+          <div class="stat-label">Today</div>
+          <div class="stat-value">₹2,150</div>
+          <div class="stat-sub">↑ 12% from yesterday</div>
+        </div>
+        <div class="stat-card red animate-in">
+          <div class="stat-icon red">🏷️</div>
+          <div class="stat-label">Top Category</div>
+          <div class="stat-value" style="font-size:22px">Food</div>
+          <div class="stat-sub">₹11,200 this month</div>
+        </div>
+        <div class="stat-card orange animate-in">
+          <div class="stat-icon orange">💰</div>
+          <div class="stat-label">Remaining</div>
+          <div class="stat-value">₹16,180</div>
+          <div class="stat-sub">32% of budget left</div>
+        </div>
+      </div>
+
+      <!-- Alert -->
+      <div class="alert alert-warning animate-in mb-16">
+        ⚠️ You've used 68% of your monthly budget. Consider reducing Food expenses.
+      </div>
+
+      <!-- Main grid -->
+      <div class="grid-2 mb-24">
+        <!-- Recent Expenses -->
+        <div class="card animate-in">
+          <div class="card-header">
+            <div class="card-title">Recent Expenses</div>
+            <a href="{% url 'expenses' %}" class="btn btn-outline btn-sm">View All</a>
+          </div>
+
+          <div class="recent-item">
+            <div class="expense-icon" style="background:var(--orange-bg)">🍔</div>
+            <div class="recent-info">
+              <div class="recent-title">Zomato Order</div>
+              <div class="recent-meta"><span class="badge badge-food">Food</span> • 21 Feb</div>
+            </div>
+            <div class="recent-amount text-orange">-₹480</div>
+          </div>
+          <div class="recent-item">
+            <div class="expense-icon" style="background:var(--blue-bg)">🚌</div>
+            <div class="recent-info">
+              <div class="recent-title">Ola Cab</div>
+              <div class="recent-meta"><span class="badge badge-travel">Travel</span> • 21 Feb</div>
+            </div>
+            <div class="recent-amount text-blue">-₹320</div>
+          </div>
+          <div class="recent-item">
+            <div class="expense-icon" style="background:var(--red-bg)">💡</div>
+            <div class="recent-info">
+              <div class="recent-title">Electricity Bill</div>
+              <div class="recent-meta"><span class="badge badge-bills">Bills</span> • 20 Feb</div>
+            </div>
+            <div class="recent-amount text-red">-₹1,850</div>
+          </div>
+          <div class="recent-item">
+            <div class="expense-icon" style="background:var(--green-bg)">💊</div>
+            <div class="recent-info">
+              <div class="recent-title">Apollo Pharmacy</div>
+              <div class="recent-meta"><span class="badge badge-health">Health</span> • 19 Feb</div>
+            </div>
+            <div class="recent-amount text-green">-₹650</div>
+          </div>
+          <div class="recent-item">
+            <div class="expense-icon" style="background:rgba(124,106,247,0.15)">🎬</div>
+            <div class="recent-info">
+              <div class="recent-title">Netflix Subscription</div>
+              <div class="recent-meta"><span class="badge badge-entertainment">Entertainment</span> • 18 Feb</div>
+            </div>
+            <div class="recent-amount text-accent">-₹649</div>
+          </div>
+        </div>
+
+        <!-- Category Pie Chart -->
+        <div class="card animate-in">
+          <div class="card-header">
+            <div class="card-title">Category Breakdown</div>
+            <span style="font-size:13px;color:var(--text3)">Feb 2026</span>
+          </div>
+          <div style="position:relative;height:200px;margin-bottom:16px">
+            <canvas id="pieChart"></canvas>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div class="flex-between text-sm"><div class="flex-center gap-8"><div class="dot" style="background:var(--orange)"></div>Food</div><span class="text-orange font-bold">₹11,200</span></div>
+            <div class="flex-between text-sm"><div class="flex-center gap-8"><div class="dot" style="background:var(--blue)"></div>Travel</div><span class="text-blue font-bold">₹6,400</span></div>
+            <div class="flex-between text-sm"><div class="flex-center gap-8"><div class="dot" style="background:var(--red)"></div>Bills</div><span class="text-red font-bold">₹8,970</span></div>
+            <div class="flex-between text-sm"><div class="flex-center gap-8"><div class="dot" style="background:var(--green)"></div>Health</div><span class="text-green font-bold">₹3,850</span></div>
+            <div class="flex-between text-sm"><div class="flex-center gap-8"><div class="dot" style="background:var(--accent2)"></div>Entertainment</div><span class="text-accent font-bold">₹4,400</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Budget Overview & Quick Actions -->
+      <div class="grid-2 mb-24">
+        <div class="card animate-in">
+          <div class="card-header">
+            <div class="card-title">Budget Overview</div>
+            <a href="{% url 'budget' %}" class="btn btn-outline btn-sm">Manage</a>
+          </div>
+          <div class="budget-item">
+            <div class="budget-row"><span>Food</span><span style="color:var(--orange)">₹11,200 / ₹12,000</span></div>
+            <div class="progress-bar"><div class="progress-fill orange" style="width:93%"></div></div>
+          </div>
+          <div class="budget-item">
+            <div class="budget-row"><span>Travel</span><span style="color:var(--blue)">₹6,400 / ₹10,000</span></div>
+            <div class="progress-bar"><div class="progress-fill" style="width:64%;background:var(--blue)"></div></div>
+          </div>
+          <div class="budget-item">
+            <div class="budget-row"><span>Bills</span><span style="color:var(--green)">₹8,970 / ₹15,000</span></div>
+            <div class="progress-bar"><div class="progress-fill green" style="width:60%"></div></div>
+          </div>
+          <div class="budget-item">
+            <div class="budget-row"><span>Health</span><span style="color:var(--text2)">₹3,850 / ₹8,000</span></div>
+            <div class="progress-bar"><div class="progress-fill purple" style="width:48%"></div></div>
+          </div>
+          <div class="budget-item">
+            <div class="budget-row"><span>Entertainment</span><span style="color:var(--red)">₹4,400 / ₹6,000</span></div>
+            <div class="progress-bar"><div class="progress-fill red" style="width:73%"></div></div>
+          </div>
+        </div>
+
+        <div class="card animate-in">
+          <div class="card-header">
+            <div class="card-title">Quick Actions</div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <a href="{% url 'add_expense' %}" class="quick-action">
+              <div class="qa-icon">➕</div>
+              <div class="qa-label">Add Expense</div>
+            </a>
+            <a href="{% url 'monthly_report' %}" class="quick-action">
+              <div class="qa-icon">📊</div>
+              <div class="qa-label">Monthly Report</div>
+            </a>
+            <a href="{% url 'export' %}" class="quick-action">
+              <div class="qa-icon">⬇️</div>
+              <div class="qa-label">Export Data</div>
+            </a>
+            <a href="{% url 'budget' %}" class="quick-action">
+              <div class="qa-icon">🎯</div>
+              <div class="qa-label">Set Budget</div>
+            </a>
+            <a href="{% url 'analytics'%}" class="quick-action">
+              <div class="qa-icon">📈</div>
+              <div class="qa-label">Analytics</div>
+            </a>
+            <a href="{% url 'categories' %}" class="quick-action">
+              <div class="qa-icon">🏷️</div>
+              <div class="qa-label">Categories</div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Spending Trend -->
+      <div class="card animate-in">
+        <div class="card-header">
+          <div class="card-title">Spending Trend — Last 7 Days</div>
+          <a href="{% url 'analytics'%}" class="btn btn-outline btn-sm">Full Analytics</a>
+        </div>
+
+        <div style="height:180px">
+          <canvas id="lineChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+  const urls = {
+    dashboard: "{% url 'dashboard' %}",
+    expenses: "{% url 'expenses' %}",
+    addExpense: "{% url 'add_expense' %}",
+    categories: "{% url 'categories' %}",
+    budget: "{% url 'budget' %}",
+    monthlyReport: "{% url 'monthly_report' %}",
+    analytics: "{% url 'analytics' %}",
+    export: "{% url 'export' %}",
+    profile: "{% url 'profile' %}",
+  };
+</script>
+
+<script src="{% static 'js/app.js' %}"></script>
+
+<script>
+  renderSidebar('dashboard');
+</script>
+<script>
+  
+  document.getElementById('sidebar-mount').innerHTML = renderSidebar('dashboard');
+  document.getElementById('topbar-mount').innerHTML = renderTopbar('Dashboard');
+
+  document.addEventListener('DOMContentLoaded', () => {
+    initTheme();
+    initCharts();
+  });
+
+  function getChartColors() {
+    const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+    return {
+      grid: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)',
+      text: isDark ? '#9090b0' : '#505070',
+    };
+  }
+
+  let pieChart, lineChart;
+
+  function initCharts() {
+    const c = getChartColors();
+    Chart.defaults.font.family = "'DM Sans', sans-serif";
+
+    pieChart = new Chart(document.getElementById('pieChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Food', 'Travel', 'Bills', 'Health', 'Entertainment'],
+        datasets: [{
+          data: [11200, 6400, 8970, 3850, 4400],
+          backgroundColor: ['#f0a05a','#5a9af0','#f05a7e','#22d3a5','#a594ff'],
+          borderWidth: 3,
+          borderColor: 'var(--card)',
+          hoverOffset: 6,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        cutout: '65%',
+        plugins: { legend: { display: false }, tooltip: { callbacks: {
+          label: ctx => ` ₹${ctx.parsed.toLocaleString()}`
+        }}}
+      }
+    });
+
+    lineChart = new Chart(document.getElementById('lineChart'), {
+      type: 'line',
+      data: {
+        labels: ['Feb 15','Feb 16','Feb 17','Feb 18','Feb 19','Feb 20','Feb 21'],
+        datasets: [{
+          label: 'Daily Spend',
+          data: [1200, 3400, 890, 2100, 1650, 4200, 2150],
+          borderColor: '#7c6af7',
+          backgroundColor: 'rgba(124,106,247,0.1)',
+          borderWidth: 2.5,
+          fill: true,
+          tension: 0.4,
+          pointBackgroundColor: '#7c6af7',
+          pointBorderColor: 'var(--card)',
+          pointBorderWidth: 2,
+          pointRadius: 5,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: {
+            grid: { color: c.grid },
+            ticks: { color: c.text, callback: v => '₹' + v.toLocaleString() }
+          },
+          x: { grid: { display: false }, ticks: { color: c.text } }
+        }
+      }
+    });
+  }
+</script>
+</body>
+</html>

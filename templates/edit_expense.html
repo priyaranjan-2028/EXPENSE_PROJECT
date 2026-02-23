@@ -1,0 +1,179 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Edit Expense — SpendWise</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+  <style>
+    .cat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+    .cat-chip{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:var(--radius-sm);border:1.5px solid var(--border);background:var(--bg3);cursor:pointer;transition:all var(--transition);font-size:12px;font-weight:600;color:var(--text2);}
+    .cat-chip:hover{border-color:var(--border2);color:var(--text);}
+    .cat-chip.selected{border-color:var(--accent);background:rgba(124,106,247,0.1);color:var(--accent2);}
+    .cat-chip .cat-emoji{font-size:22px;}
+    .history-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;color:var(--text2);}
+    .history-item:last-child{border-bottom:none;}
+  </style>
+</head>
+<body>
+<div class="layout">
+  <div id="sidebar-mount"></div>
+  <main class="main">
+    <div id="topbar-mount"></div>
+    <div class="page-content">
+      <div style="max-width:700px;margin:0 auto">
+
+        <div class="section-header mb-24">
+          <div>
+            <div class="section-title">Edit Expense</div>
+            <div style="font-size:13px;color:var(--text3)">Modify expense details</div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button onclick="deleteThis()" class="btn btn-danger">🗑 Delete</button>
+            <a href="expenses.html" class="btn btn-outline">← Back</a>
+          </div>
+        </div>
+
+        <!-- Current snapshot -->
+        <div class="card mb-24 animate-in" style="background:linear-gradient(135deg,rgba(124,106,247,0.08),rgba(34,211,165,0.04));border-color:rgba(124,106,247,0.2)">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div>
+              <div style="font-size:12px;color:var(--text3);margin-bottom:4px">CURRENT EXPENSE</div>
+              <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800">Zomato Order</div>
+              <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+                <span class="badge badge-food">Food</span>
+                <span style="font-size:13px;color:var(--text3)">21 Feb 2026</span>
+              </div>
+            </div>
+            <div style="font-family:'Syne',sans-serif;font-size:32px;font-weight:800;color:var(--orange)">-₹480</div>
+          </div>
+        </div>
+
+        <div class="card animate-in">
+          <form onsubmit="handleUpdate(event)">
+
+            <div class="form-group">
+              <label class="form-label">Expense Title *</label>
+              <input type="text" class="form-control" value="Zomato Order" id="title" required />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Amount (₹) *</label>
+              <input type="number" class="form-control" value="480" min="1" step="0.01" required style="font-size:20px;font-family:'Syne',sans-serif;font-weight:700" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Category *</label>
+              <div class="cat-grid">
+                <label class="cat-chip selected" onclick="selectCat(this)">
+                  <span class="cat-emoji">🍔</span><span>Food</span>
+                </label>
+                <label class="cat-chip" onclick="selectCat(this)">
+                  <span class="cat-emoji">🚌</span><span>Travel</span>
+                </label>
+                <label class="cat-chip" onclick="selectCat(this)">
+                  <span class="cat-emoji">🛍️</span><span>Shopping</span>
+                </label>
+                <label class="cat-chip" onclick="selectCat(this)">
+                  <span class="cat-emoji">💡</span><span>Bills</span>
+                </label>
+                <label class="cat-chip" onclick="selectCat(this)">
+                  <span class="cat-emoji">💊</span><span>Health</span>
+                </label>
+                <label class="cat-chip" onclick="selectCat(this)">
+                  <span class="cat-emoji">🎬</span><span>Entertainment</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Date *</label>
+                <input type="date" class="form-control" value="2026-02-21" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Payment Method</label>
+                <select class="form-control">
+                  <option>💳 Credit Card</option>
+                  <option>🏦 Debit Card</option>
+                  <option selected>📱 UPI</option>
+                  <option>💵 Cash</option>
+                  <option>🔄 Net Banking</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Description</label>
+              <textarea class="form-control" rows="3">Dinner from Zomato</textarea>
+            </div>
+
+            <div style="display:flex;gap:12px;justify-content:flex-end;padding-top:8px">
+              <a href="expenses.html" class="btn btn-outline btn-lg">Cancel</a>
+              <button type="submit" class="btn btn-primary btn-lg" id="update-btn">
+                ✓ Update Expense
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Edit History -->
+        <div class="card mt-16 animate-in" style="margin-top:16px">
+          <div class="card-header">
+            <div class="card-title" style="font-size:14px">Edit History</div>
+          </div>
+          <div class="history-item">
+            <span style="font-size:16px">📝</span>
+            <div><div style="font-weight:600;color:var(--text)">Expense created</div><div>21 Feb 2026, 7:32 PM</div></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Delete Expense</div>
+      <button onclick="closeModal('delete-modal')" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:20px">✕</button>
+    </div>
+    <p style="color:var(--text2);margin-bottom:24px;font-size:14px">Are you sure you want to delete <strong style="color:var(--text)">Zomato Order</strong>? This cannot be undone.</p>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button onclick="closeModal('delete-modal')" class="btn btn-outline">Cancel</button>
+      <button onclick="confirmDelete()" class="btn btn-danger">🗑 Delete</button>
+    </div>
+  </div>
+</div>
+
+<script src="{% static 'js/app.js' %}"></script>
+<script>
+  document.getElementById('sidebar-mount').innerHTML = renderSidebar('expenses');
+  document.getElementById('topbar-mount').innerHTML = renderTopbar('Edit Expense');
+
+  function selectCat(el) {
+    document.querySelectorAll('.cat-chip').forEach(c=>c.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  function deleteThis() { openModal('delete-modal'); }
+  function confirmDelete() {
+    showToast('Expense deleted','success');
+    setTimeout(()=>window.location.href='expenses.html',800);
+  }
+
+  function handleUpdate(e) {
+    e.preventDefault();
+    const btn = document.getElementById('update-btn');
+    btn.textContent='Updating...'; btn.disabled=true;
+    setTimeout(()=>{ showToast('Expense updated!','success'); setTimeout(()=>window.location.href='expenses.html',800); },800);
+  }
+
+  document.addEventListener('DOMContentLoaded',()=>initTheme());
+</script>
+</body>
+</html>

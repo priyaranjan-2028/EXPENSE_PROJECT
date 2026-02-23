@@ -1,0 +1,257 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>All Expenses — SpendWise</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+  <style>
+    .sort-btn { background:none;border:none;cursor:pointer;color:var(--text3);font-size:11px;display:inline-flex;align-items:center;gap:3px;font-family:inherit;text-transform:uppercase;letter-spacing:1px;font-weight:700;transition:color var(--transition); }
+    .sort-btn:hover { color: var(--accent2); }
+    .amount-cell { font-family:'Syne',sans-serif;font-weight:700;font-size:15px; }
+    .action-cell { display:flex;gap:6px;align-items:center; }
+    .pagination { display:flex;align-items:center;gap:6px;margin-top:20px;justify-content:center; }
+    .page-btn { width:36px;height:36px;border-radius:8px;border:1px solid var(--border);background:var(--card2);color:var(--text2);cursor:pointer;font-size:13px;font-family:inherit;transition:all var(--transition);display:flex;align-items:center;justify-content:center; }
+    .page-btn:hover,.page-btn.active { border-color:var(--accent);color:var(--accent2);background:rgba(124,106,247,0.1); }
+    .bulk-bar {
+      background:var(--accent);color:white;border-radius:var(--radius-sm);
+      padding:10px 16px;display:flex;align-items:center;justify-content:space-between;
+      margin-bottom:16px;font-size:13px;font-weight:600;
+      display:none;
+    }
+    .bulk-bar.visible { display:flex; }
+    select.form-control { min-width:130px;cursor:pointer; }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <div id="sidebar-mount"></div>
+  <main class="main">
+    <div id="topbar-mount"></div>
+    <div class="page-content">
+
+      <!-- Header -->
+      <div class="section-header mb-24">
+        <div>
+          <div class="section-title">All Expenses</div>
+          <div style="font-size:13px;color:var(--text3);margin-top:2px">124 transactions this month</div>
+        </div>
+        <div style="display:flex;gap:10px">
+          <a href="export.html" class="btn btn-outline">⬇️ Export</a>
+          <a href="{% url 'add_expense' %}" class="btn btn-primary">+ Add Expense</a>
+        </div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="card mb-16 animate-in">
+        <div class="filter-bar" style="margin-bottom:0">
+          <div class="search-wrap" style="flex:2">
+            <span class="search-icon">🔍</span>
+            <input type="text" class="form-control" placeholder="Search expenses..." oninput="filterExpenses()" id="search-input" />
+          </div>
+          <select class="form-control" id="cat-filter" onchange="filterExpenses()">
+            <option value="">All Categories</option>
+            <option>Food</option>
+            <option>Travel</option>
+            <option>Bills</option>
+            <option>Health</option>
+            <option>Shopping</option>
+            <option>Entertainment</option>
+          </select>
+          <input type="month" class="form-control" value="2026-02" onchange="filterExpenses()" style="max-width:160px" />
+          <input type="text" class="form-control" placeholder="Min ₹" style="max-width:100px" />
+          <input type="text" class="form-control" placeholder="Max ₹" style="max-width:100px" />
+          <button class="btn btn-outline" onclick="clearFilters()">Clear</button>
+        </div>
+      </div>
+
+      <!-- Bulk bar -->
+      <div class="bulk-bar" id="bulk-bar">
+        <span id="bulk-count">0 selected</span>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:white;border:none">Export Selected</button>
+          <button class="btn btn-sm" style="background:rgba(240,90,126,0.4);color:white;border:none" onclick="bulkDelete()">🗑 Delete Selected</button>
+          <button class="btn btn-sm" style="background:rgba(255,255,255,0.1);color:white;border:none" onclick="clearSelection()">✕ Cancel</button>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="card animate-in">
+        <div class="table-wrap">
+          <table id="expenses-table">
+            <thead>
+              <tr>
+                <th><input type="checkbox" onchange="toggleAll(this)" style="accent-color:var(--accent)" /></th>
+                <th><button class="sort-btn" onclick="sortBy('title')">Title ↕</button></th>
+                <th><button class="sort-btn" onclick="sortBy('amount')">Amount ↕</button></th>
+                <th><button class="sort-btn" onclick="sortBy('category')">Category ↕</button></th>
+                <th><button class="sort-btn" onclick="sortBy('date')">Date ↕</button></th>
+                <th>Description</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="expense-tbody"></tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination">
+          <button class="page-btn">‹</button>
+          <button class="page-btn active">1</button>
+          <button class="page-btn">2</button>
+          <button class="page-btn">3</button>
+          <span style="color:var(--text3);font-size:13px;padding:0 4px">...</span>
+          <button class="page-btn">12</button>
+          <button class="page-btn">›</button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- Delete Confirm Modal -->
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Delete Expense</div>
+      <button onclick="closeModal('delete-modal')" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:20px">✕</button>
+    </div>
+    <p style="color:var(--text2);margin-bottom:24px;font-size:14px">Are you sure you want to delete <strong id="delete-name" style="color:var(--text)">this expense</strong>? This action cannot be undone.</p>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button onclick="closeModal('delete-modal')" class="btn btn-outline">Cancel</button>
+      <button onclick="confirmDelete()" class="btn btn-danger">🗑 Delete</button>
+    </div>
+  </div>
+</div>
+
+<script src="{% static 'js/app.js' %}"></script>
+<script>
+  document.getElementById('sidebar-mount').innerHTML = renderSidebar('expenses');
+  document.getElementById('topbar-mount').innerHTML = renderTopbar('All Expenses');
+
+  const catIcons = { Food:'🍔', Travel:'🚌', Bills:'💡', Health:'💊', Shopping:'🛍️', Entertainment:'🎬' };
+  const catBadge = { Food:'badge-food', Travel:'badge-travel', Bills:'badge-bills', Health:'badge-health', Shopping:'badge-shopping', Entertainment:'badge-entertainment' };
+  const catAmtColor = { Food:'text-orange', Travel:'text-blue', Bills:'text-red', Health:'text-green', Shopping:'', Entertainment:'text-accent' };
+
+  const expenses = [
+    { id:1, title:'Zomato Order', amount:480, category:'Food', date:'2026-02-21', desc:'Dinner from Zomato' },
+    { id:2, title:'Ola Cab', amount:320, category:'Travel', date:'2026-02-21', desc:'Office commute' },
+    { id:3, title:'Electricity Bill', amount:1850, category:'Bills', date:'2026-02-20', desc:'BSNL Odisha' },
+    { id:4, title:'Apollo Pharmacy', amount:650, category:'Health', date:'2026-02-19', desc:'Monthly medicines' },
+    { id:5, title:'Netflix', amount:649, category:'Entertainment', date:'2026-02-18', desc:'Monthly subscription' },
+    { id:6, title:'Big Bazaar Grocery', amount:2100, category:'Shopping', date:'2026-02-17', desc:'Weekly groceries' },
+    { id:7, title:'Swiggy Lunch', amount:280, category:'Food', date:'2026-02-17', desc:'Office lunch' },
+    { id:8, title:'Uber Pool', amount:180, category:'Travel', date:'2026-02-16', desc:'Mall trip' },
+    { id:9, title:'Internet Bill', amount:699, category:'Bills', date:'2026-02-15', desc:'Airtel broadband' },
+    { id:10, title:'Gym Membership', amount:1500, category:'Health', date:'2026-02-15', desc:'Monthly gym fee' },
+  ];
+
+  let selected = new Set();
+  let pendingDelete = null;
+
+  function renderTable(data) {
+    const tbody = document.getElementById('expense-tbody');
+    if (!data.length) {
+      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">🔍</div><p>No expenses found</p></div></td></tr>`;
+      return;
+    }
+    tbody.innerHTML = data.map(e => `
+      <tr id="row-${e.id}">
+        <td><input type="checkbox" onchange="toggleRow(${e.id},this)" style="accent-color:var(--accent)" ${selected.has(e.id)?'checked':''} /></td>
+        <td>
+          <div style="display:flex;align-items:center;gap:10px">
+            <div style="width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;background:var(--bg3)">${catIcons[e.category]||'💸'}</div>
+            <span class="font-bold">${e.title}</span>
+          </div>
+        </td>
+        <td><span class="amount-cell ${catAmtColor[e.category]||''}">-₹${e.amount.toLocaleString()}</span></td>
+        <td><span class="badge ${catBadge[e.category]||'badge-custom'}">${e.category}</span></td>
+        <td class="text-muted text-sm">${formatDate(e.date)}</td>
+        <td class="text-muted text-sm" style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e.desc}</td>
+        <td>
+          <div class="action-cell">
+            <a href="edit-expense.html" class="btn btn-icon btn-outline btn-sm" title="Edit">✏️</a>
+            <button class="btn btn-icon btn-danger btn-sm" title="Delete" onclick="deleteExpense(${e.id},'${e.title}')">🗑️</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function filterExpenses() {
+    const q = document.getElementById('search-input').value.toLowerCase();
+    const cat = document.getElementById('cat-filter').value;
+    const filtered = expenses.filter(e =>
+      (!q || e.title.toLowerCase().includes(q) || e.desc.toLowerCase().includes(q)) &&
+      (!cat || e.category === cat)
+    );
+    renderTable(filtered);
+  }
+
+  function clearFilters() {
+    document.getElementById('search-input').value = '';
+    document.getElementById('cat-filter').value = '';
+    renderTable(expenses);
+  }
+
+  function sortBy(key) {
+    expenses.sort((a,b) => {
+      if (key === 'amount') return b.amount - a.amount;
+      if (key === 'date') return new Date(b.date) - new Date(a.date);
+      return a[key].localeCompare(b[key]);
+    });
+    renderTable(expenses);
+  }
+
+  function toggleRow(id, cb) {
+    cb.checked ? selected.add(id) : selected.delete(id);
+    updateBulkBar();
+  }
+
+  function toggleAll(cb) {
+    selected = cb.checked ? new Set(expenses.map(e=>e.id)) : new Set();
+    renderTable(expenses);
+    updateBulkBar();
+  }
+
+  function updateBulkBar() {
+    const bar = document.getElementById('bulk-bar');
+    bar.classList.toggle('visible', selected.size > 0);
+    document.getElementById('bulk-count').textContent = `${selected.size} selected`;
+  }
+
+  function clearSelection() { selected.clear(); renderTable(expenses); updateBulkBar(); }
+
+  function bulkDelete() {
+    selected.forEach(id => {
+      const idx = expenses.findIndex(e => e.id === id);
+      if (idx > -1) expenses.splice(idx, 1);
+    });
+    selected.clear();
+    renderTable(expenses);
+    updateBulkBar();
+    showToast(`Expenses deleted`, 'success');
+  }
+
+  function deleteExpense(id, name) {
+    pendingDelete = id;
+    document.getElementById('delete-name').textContent = name;
+    openModal('delete-modal');
+  }
+
+  function confirmDelete() {
+    const idx = expenses.findIndex(e => e.id === pendingDelete);
+    if (idx > -1) expenses.splice(idx, 1);
+    closeModal('delete-modal');
+    renderTable(expenses);
+    showToast('Expense deleted', 'success');
+    pendingDelete = null;
+  }
+
+  document.addEventListener('DOMContentLoaded', () => { initTheme(); renderTable(expenses); });
+</script>
+</body>
+</html>

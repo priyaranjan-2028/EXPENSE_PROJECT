@@ -1,0 +1,191 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — SpendWise</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+  <style>
+    .auth-bg-shapes {
+      position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0;
+    }
+    .shape {
+      position: absolute; border-radius: 50%;
+      animation: float 8s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-20px) rotate(10deg); }
+    }
+    .shape-1 {
+      width: 300px; height: 300px;
+      background: radial-gradient(circle, rgba(124,106,247,0.12) 0%, transparent 70%);
+      top: -80px; right: 10%;
+    }
+    .shape-2 {
+      width: 250px; height: 250px;
+      background: radial-gradient(circle, rgba(34,211,165,0.08) 0%, transparent 70%);
+      bottom: -60px; left: 10%;
+      animation-delay: 2s;
+    }
+    .shape-3 {
+      width: 180px; height: 180px;
+      background: radial-gradient(circle, rgba(240,90,126,0.07) 0%, transparent 70%);
+      top: 40%; left: -40px;
+      animation-delay: 4s;
+    }
+    .brand-headline {
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent2);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .input-icon-wrap { position: relative; }
+    .input-icon-wrap .input-icon {
+      position: absolute; left: 14px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 16px; pointer-events: none;
+    }
+    .input-icon-wrap .form-control { padding-left: 44px; }
+    .remember-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+    .checkbox-label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text2); cursor: pointer; }
+    .checkbox-label input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; }
+    .feature-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
+    .pill {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 11px;
+      color: var(--text3);
+      display: flex; align-items: center; gap: 4px;
+    }
+    .theme-btn {
+      position: fixed; top: 20px; right: 20px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 8px 14px;
+      cursor: pointer; font-size: 13px; color: var(--text2);
+      font-family: 'DM Sans', sans-serif; font-weight: 500;
+      transition: all var(--transition); z-index: 100;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .theme-btn:hover { border-color: var(--accent); color: var(--accent2); }
+  </style>
+</head>
+<body>
+  <div class="auth-bg-shapes">
+    <div class="shape shape-1"></div>
+    <div class="shape shape-2"></div>
+    <div class="shape shape-3"></div>
+  </div>
+
+  <button class="theme-btn" onclick="toggleTheme()">
+    <span id="theme-icon">🌙</span>
+    <span id="theme-label-top">Dark</span>
+  </button>
+
+  <div class="auth-page">
+    <div style="position:relative;z-index:1;width:100%;max-width:440px;padding:20px">
+      <div class="auth-card animate-in">
+        <div class="auth-logo">
+          <div class="logo-icon" style="width:44px;height:44px;font-size:22px">💸</div>
+          <div>
+            <div class="logo-text" style="font-size:22px">Spend<span>Wise</span></div>
+            <div style="font-size:11px;color:var(--text3)">Personal Finance Tracker</div>
+          </div>
+        </div>
+
+        <div class="brand-headline">Welcome back</div>
+        <h1 class="auth-title">Sign in to your account</h1>
+        <p class="auth-sub">Track every rupee, grow every saving.</p>
+
+        <form id="login-form" onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label class="form-label">Email Address</label>
+            <div class="input-icon-wrap">
+              <span class="input-icon">📧</span>
+              <input type="email" class="form-control" placeholder="you@example.com" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <div class="input-icon-wrap">
+              <span class="input-icon">🔒</span>
+              <input type="password" class="form-control" id="pwd-input" placeholder="••••••••" required />
+              <button type="button" onclick="togglePwd()" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:16px;color:var(--text3)" id="eye-btn">👁️</button>
+            </div>
+          </div>
+
+          <div class="remember-row">
+            <label class="checkbox-label">
+              <input type="checkbox" checked />
+              Remember me
+            </label>
+            <a href="#" class="auth-link" style="font-size:13px">Forgot password?</a>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-full btn-lg">
+            Sign In →
+          </button>
+        </form>
+
+        <div class="auth-divider">or continue with</div>
+
+        <button onclick="showToast('Google auth coming soon!','warning')" class="btn btn-outline btn-full" style="justify-content:center;gap:10px">
+          <span>🔵</span> Continue with Google
+        </button>
+
+        <div class="auth-footer">
+          Don't have an account? <a href="{% url "register" %}" class="auth-link">Create one free</a>
+        </div>
+
+        <div class="feature-pills">
+          <div class="pill">🔒 Secure</div>
+          <div class="pill">📊 Analytics</div>
+          <div class="pill">💾 Export</div>
+          <div class="pill">🎯 Budget Tracking</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="{% static 'js/app.js' %}"></script>
+  <script>
+    function togglePwd() {
+      const inp = document.getElementById('pwd-input');
+      const btn = document.getElementById('eye-btn');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+      btn.textContent = inp.type === 'password' ? '👁️' : '🙈';
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const btn = e.target.querySelector('button[type=submit]');
+      btn.textContent = 'Signing in...';
+      btn.disabled = true;
+      setTimeout(() => { window.location.href = 'dashboard.html'; }, 1000);
+    }
+
+    // sync top theme button
+    document.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      const theme = document.documentElement.getAttribute('data-theme');
+      document.getElementById('theme-icon').textContent = theme === 'dark' ? '🌙' : '☀️';
+      document.getElementById('theme-label-top').textContent = theme === 'dark' ? 'Dark' : 'Light';
+    });
+
+    const origToggle = toggleTheme;
+    window.toggleTheme = function() {
+      origToggle();
+      const theme = document.documentElement.getAttribute('data-theme');
+      document.getElementById('theme-icon').textContent = theme === 'dark' ? '🌙' : '☀️';
+      document.getElementById('theme-label-top').textContent = theme === 'dark' ? 'Dark' : 'Light';
+    };
+  </script>
+</body>
+</html>

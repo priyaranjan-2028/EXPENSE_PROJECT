@@ -1,0 +1,270 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Add Expense — SpendWise</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+  <style>
+    .cat-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:4px; }
+    .cat-chip {
+      display:flex;flex-direction:column;align-items:center;gap:6px;
+      padding:14px 8px;border-radius:var(--radius-sm);
+      border:1.5px solid var(--border);background:var(--bg3);
+      cursor:pointer;transition:all var(--transition);
+      font-size:12px;font-weight:600;color:var(--text2);
+    }
+    .cat-chip:hover { border-color:var(--border2);color:var(--text); }
+    .cat-chip input { display:none; }
+    .cat-chip.selected { border-color:var(--accent);background:rgba(124,106,247,0.1);color:var(--accent2); }
+    .cat-chip .cat-emoji { font-size:22px; }
+    .amount-big {
+      font-family:'Syne',sans-serif;
+      font-size:48px;font-weight:800;
+      text-align:center;
+      background:none;border:none;outline:none;
+      color:var(--text);width:100%;
+      border-bottom:2px solid var(--border);padding-bottom:12px;
+      margin-bottom:4px;
+      transition:border-color var(--transition);
+    }
+    .amount-big:focus { border-bottom-color:var(--accent); }
+    .amount-big::placeholder { color:var(--text3); }
+    .amount-symbol {
+      font-family:'Syne',sans-serif;font-size:32px;
+      color:var(--text3);text-align:center;
+      margin-top:16px;display:block;
+    }
+    .tag-cloud { display:flex;flex-wrap:wrap;gap:6px;margin-top:8px; }
+    .tag {
+      padding:4px 12px;border-radius:20px;border:1px solid var(--border);
+      font-size:12px;color:var(--text3);cursor:pointer;
+      transition:all var(--transition);background:var(--bg3);
+    }
+    .tag:hover,.tag.active { border-color:var(--accent);color:var(--accent2);background:rgba(124,106,247,0.08); }
+    .preview-card {
+      background:linear-gradient(135deg,rgba(124,106,247,0.12),rgba(34,211,165,0.06));
+      border:1px solid rgba(124,106,247,0.2);
+      border-radius:var(--radius);padding:20px;
+    }
+    .step-indicator {
+      display:flex;align-items:center;gap:0;margin-bottom:32px;
+    }
+    .step {
+      width:28px;height:28px;border-radius:50%;
+      display:flex;align-items:center;justify-content:center;
+      font-size:12px;font-weight:700;
+      border:2px solid var(--border);color:var(--text3);
+      transition:all var(--transition);
+    }
+    .step.active { border-color:var(--accent);background:var(--accent);color:white; }
+    .step.done { border-color:var(--green);background:var(--green);color:white; }
+    .step-line { flex:1;height:2px;background:var(--border); }
+    .step-line.done { background:var(--green); }
+    .step-label { font-size:11px;color:var(--text3);text-align:center;margin-top:4px; }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <div id="sidebar-mount"></div>
+  <main class="main">
+    <div id="topbar-mount"></div>
+    <div class="page-content">
+      <div style="max-width:700px;margin:0 auto">
+
+        <div class="section-header mb-24">
+          <div>
+            <div class="section-title">Add New Expense</div>
+            <div style="font-size:13px;color:var(--text3)">Record your spending instantly</div>
+          </div>
+          <a href="expenses.html" class="btn btn-outline">← Back</a>
+        </div>
+
+        <!-- Preview Card -->
+        <div class="preview-card mb-24 animate-in">
+          <div style="text-align:center">
+            <span class="amount-symbol">₹</span>
+            <input type="number" class="amount-big" placeholder="0.00" id="preview-amount" oninput="updatePreview()" />
+            <div style="font-size:13px;color:var(--text3);margin-top:4px" id="preview-cat">Select a category below</div>
+          </div>
+        </div>
+
+        <!-- Form -->
+        <div class="card animate-in">
+          <form onsubmit="handleSubmit(event)">
+
+            <div class="form-group">
+              <label class="form-label">Expense Title *</label>
+              <input type="text" class="form-control" placeholder="e.g., Zomato Order, Electricity Bill..." id="title" required oninput="updatePreview()" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Amount (₹) *</label>
+              <input type="number" class="form-control" placeholder="Enter amount" id="amount-input" min="1" step="0.01" required style="font-size:20px;font-family:'Syne',sans-serif;font-weight:700" oninput="syncAmount(this.value)" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Category *</label>
+              <div class="cat-grid">
+                <label class="cat-chip" onclick="selectCat(this,'Food')">
+                  <span class="cat-emoji">🍔</span><span>Food</span>
+                </label>
+                <label class="cat-chip" onclick="selectCat(this,'Travel')">
+                  <span class="cat-emoji">🚌</span><span>Travel</span>
+                </label>
+                <label class="cat-chip" onclick="selectCat(this,'Shopping')">
+                  <span class="cat-emoji">🛍️</span><span>Shopping</span>
+                </label>
+                <label class="cat-chip" onclick="selectCat(this,'Bills')">
+                  <span class="cat-emoji">💡</span><span>Bills</span>
+                </label>
+                <label class="cat-chip" onclick="selectCat(this,'Health')">
+                  <span class="cat-emoji">💊</span><span>Health</span>
+                </label>
+                <label class="cat-chip" onclick="selectCat(this,'Entertainment')">
+                  <span class="cat-emoji">🎬</span><span>Entertainment</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Date *</label>
+                <input type="date" class="form-control" id="exp-date" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Payment Method</label>
+                <select class="form-control">
+                  <option>💳 Credit Card</option>
+                  <option>🏦 Debit Card</option>
+                  <option selected>📱 UPI</option>
+                  <option>💵 Cash</option>
+                  <option>🔄 Net Banking</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Description</label>
+              <textarea class="form-control" rows="3" placeholder="Optional notes about this expense..."></textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Quick Tags</label>
+              <div class="tag-cloud">
+                <span class="tag" onclick="this.classList.toggle('active')">Recurring</span>
+                <span class="tag" onclick="this.classList.toggle('active')">Work</span>
+                <span class="tag" onclick="this.classList.toggle('active')">Personal</span>
+                <span class="tag" onclick="this.classList.toggle('active')">Emergency</span>
+                <span class="tag" onclick="this.classList.toggle('active')">Reimbursable</span>
+                <span class="tag" onclick="this.classList.toggle('active')">Subscription</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Receipt / Attachment</label>
+              <div id="drop-zone" style="border:2px dashed var(--border);border-radius:var(--radius-sm);padding:28px;text-align:center;cursor:pointer;transition:all var(--transition);background:var(--bg3)"
+                ondragover="this.style.borderColor='var(--accent)'" ondragleave="this.style.borderColor='var(--border)'" onclick="document.getElementById('file-input').click()">
+                <div style="font-size:28px;margin-bottom:8px">📎</div>
+                <div style="font-size:14px;color:var(--text2);margin-bottom:4px">Drop file here or click to upload</div>
+                <div style="font-size:12px;color:var(--text3)">PNG, JPG, PDF up to 5MB</div>
+                <input type="file" id="file-input" style="display:none" accept="image/*,.pdf" onchange="showFile(this)" />
+              </div>
+              <div id="file-preview" style="display:none;margin-top:10px;font-size:13px;color:var(--green)"></div>
+            </div>
+
+            <div style="display:flex;gap:12px;justify-content:flex-end;padding-top:8px">
+              <a href="expenses.html" class="btn btn-outline btn-lg">Cancel</a>
+              <button type="button" onclick="saveDraft()" class="btn btn-outline btn-lg">💾 Save Draft</button>
+              <button type="submit" class="btn btn-primary btn-lg" id="submit-btn">
+                ✓ Add Expense
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Budget Alert -->
+        <div class="alert alert-warning mt-16 animate-in" style="margin-top:16px" id="budget-alert">
+          ⚠️ Food budget is 93% used (₹11,200 of ₹12,000). Adding this expense may exceed your limit.
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+  const urls = {
+    dashboard: "{% url 'dashboard' %}",
+    expenses: "{% url 'expenses' %}",
+    addExpense: "{% url 'add_expense' %}",
+    categories: "{% url 'categories' %}",
+    budget: "{% url 'budget' %}",
+    monthlyReport: "{% url 'monthly_report' %}",
+    analytics: "{% url 'analytics' %}",
+    export: "{% url 'export' %}",
+    profile: "{% url 'profile' %}",
+  };
+</script>
+
+
+<script src="{% static 'js/app.js' %}"></script>
+<script>
+  renderSidebar('add_expense');
+</script>
+<script>
+  document.getElementById('sidebar-mount').innerHTML = renderSidebar('add_expense');
+  document.getElementById('topbar-mount').innerHTML = renderTopbar('Add Expense');
+
+  let selectedCat = '';
+
+  document.getElementById('exp-date').value = new Date().toISOString().split('T')[0];
+
+  function selectCat(el, cat) {
+    document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedCat = cat;
+    updatePreview();
+    document.getElementById('budget-alert').style.display = cat === 'Food' ? 'flex' : 'none';
+  }
+
+  function syncAmount(val) {
+    document.getElementById('preview-amount').value = val;
+    updatePreview();
+  }
+
+  function updatePreview() {
+    const amt = document.getElementById('amount-input').value || document.getElementById('preview-amount').value;
+    document.getElementById('preview-amount').value = amt;
+    document.getElementById('amount-input').value = amt;
+    const title = document.getElementById('title').value;
+    document.getElementById('preview-cat').textContent =
+      (title ? `"${title}"` : '') + (selectedCat ? ` • ${selectedCat}` : ' • Select a category below');
+  }
+
+  function showFile(input) {
+    if (input.files[0]) {
+      document.getElementById('file-preview').style.display = 'block';
+      document.getElementById('file-preview').textContent = '✓ ' + input.files[0].name + ' attached';
+    }
+  }
+
+  function saveDraft() {
+    showToast('Draft saved!', 'warning');
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    if (!selectedCat) { showToast('Please select a category', 'error'); return; }
+    const btn = document.getElementById('submit-btn');
+    btn.textContent = 'Adding...';
+    btn.disabled = true;
+    setTimeout(() => {
+      showToast('Expense added successfully!', 'success');
+      setTimeout(() => window.location.href = 'expenses.html', 800);
+    }, 800);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => { initTheme(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,266 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monthly Report — SpendWise</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+  <style>
+    .report-stat { text-align: center; padding: 20px; }
+    .report-stat-value { font-family:'Syne',sans-serif; font-size: 28px; font-weight: 800; margin-bottom: 4px; }
+    .report-stat-label { font-size: 12px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; }
+    .month-nav { display:flex; align-items:center; gap:12px; }
+    .month-nav button { background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:8px 14px;cursor:pointer;color:var(--text);font-family:inherit;font-size:14px;transition:all var(--transition); }
+    .month-nav button:hover { border-color:var(--accent);color:var(--accent2); }
+    .month-display { font-family:'Syne',sans-serif;font-weight:700;font-size:18px;min-width:160px;text-align:center; }
+    .week-row { display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--border); }
+    .week-row:last-child { border-bottom:none; }
+    .week-label { font-size:12px;font-weight:700;color:var(--text3);min-width:60px; }
+    .week-bar { flex:1;height:12px;background:var(--bg3);border-radius:6px;overflow:hidden; }
+    .week-fill { height:100%;border-radius:6px;background:linear-gradient(90deg,var(--accent),var(--accent2)); }
+    .week-amount { font-family:'Syne',sans-serif;font-weight:700;font-size:14px;min-width:80px;text-align:right; }
+    .top-expense { display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border); }
+    .top-expense:last-child { border-bottom:none; }
+    .rank-badge { width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0; }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <div id="sidebar-mount"></div>
+  <main class="main">
+    <div id="topbar-mount"></div>
+    <div class="page-content">
+
+      <!-- Header with Month Nav -->
+      <div class="section-header mb-24">
+        <div>
+          <div class="section-title">Monthly Report</div>
+          <div style="font-size:13px;color:var(--text3)">Detailed spending breakdown</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="month-nav">
+            <button onclick="prevMonth()">‹</button>
+            <div class="month-display" id="month-display">February 2026</div>
+            <button onclick="nextMonth()">›</button>
+          </div>
+          <a href="export.html" class="btn btn-primary">⬇️ Export</a>
+        </div>
+      </div>
+
+      <!-- Summary Stats -->
+      <div class="card mb-24 animate-in">
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:0;divide-x:1px solid var(--border)">
+          <div class="report-stat" style="border-right:1px solid var(--border)">
+            <div class="report-stat-value">₹34,820</div>
+            <div class="report-stat-label">Total Spent</div>
+          </div>
+          <div class="report-stat" style="border-right:1px solid var(--border)">
+            <div class="report-stat-value text-green">₹16,180</div>
+            <div class="report-stat-label">Remaining</div>
+          </div>
+          <div class="report-stat" style="border-right:1px solid var(--border)">
+            <div class="report-stat-value">₹1,241</div>
+            <div class="report-stat-label">Daily Avg</div>
+          </div>
+          <div class="report-stat" style="border-right:1px solid var(--border)">
+            <div class="report-stat-value">86</div>
+            <div class="report-stat-label">Transactions</div>
+          </div>
+          <div class="report-stat">
+            <div class="report-stat-value text-orange">🍔 Food</div>
+            <div class="report-stat-label">Top Category</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- vs Last Month -->
+      <div class="alert animate-in mb-24" style="background:var(--green-bg);border-color:rgba(34,211,165,0.3);color:var(--green)">
+        ✅ You spent <strong>8.3% less</strong> than January 2026 (₹38,000). Great progress!
+      </div>
+
+      <div class="grid-2 mb-24">
+        <!-- Bar Chart -->
+        <div class="card animate-in">
+          <div class="card-header">
+            <div class="card-title">Daily Spending</div>
+          </div>
+          <div style="height:220px">
+            <canvas id="barChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Category Doughnut -->
+        <div class="card animate-in">
+          <div class="card-header">
+            <div class="card-title">Category Split</div>
+          </div>
+          <div style="height:160px;margin-bottom:16px">
+            <canvas id="catChart"></canvas>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div class="flex-center gap-8 text-sm"><div class="dot" style="background:#f0a05a"></div><span class="text-muted">Food</span> <strong style="margin-left:auto">32%</strong></div>
+            <div class="flex-center gap-8 text-sm"><div class="dot" style="background:#5a9af0"></div><span class="text-muted">Travel</span> <strong style="margin-left:auto">18%</strong></div>
+            <div class="flex-center gap-8 text-sm"><div class="dot" style="background:#f05a7e"></div><span class="text-muted">Bills</span> <strong style="margin-left:auto">26%</strong></div>
+            <div class="flex-center gap-8 text-sm"><div class="dot" style="background:#22d3a5"></div><span class="text-muted">Health</span> <strong style="margin-left:auto">11%</strong></div>
+            <div class="flex-center gap-8 text-sm"><div class="dot" style="background:#a594ff"></div><span class="text-muted">Entertainment</span> <strong style="margin-left:auto">13%</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2 mb-24">
+        <!-- Weekly Breakdown -->
+        <div class="card animate-in">
+          <div class="card-header">
+            <div class="card-title">Weekly Breakdown</div>
+          </div>
+          <div id="weekly-rows">
+            <div class="week-row">
+              <div class="week-label">Week 1</div>
+              <div class="week-bar"><div class="week-fill" style="width:72%"></div></div>
+              <div class="week-amount">₹8,640</div>
+            </div>
+            <div class="week-row">
+              <div class="week-label">Week 2</div>
+              <div class="week-bar"><div class="week-fill" style="width:60%"></div></div>
+              <div class="week-amount">₹7,200</div>
+            </div>
+            <div class="week-row">
+              <div class="week-label">Week 3</div>
+              <div class="week-bar"><div class="week-fill" style="width:90%"></div></div>
+              <div class="week-amount">₹10,800</div>
+            </div>
+            <div class="week-row">
+              <div class="week-label">Week 4 <span style="font-size:10px;color:var(--text3)">(so far)</span></div>
+              <div class="week-bar"><div class="week-fill" style="width:69%;background:linear-gradient(90deg,var(--orange),var(--yellow))"></div></div>
+              <div class="week-amount">₹8,180</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Expenses -->
+        <div class="card animate-in">
+          <div class="card-header">
+            <div class="card-title">Top 5 Expenses</div>
+          </div>
+          <div>
+            <div class="top-expense">
+              <div class="rank-badge" style="background:rgba(240,216,90,0.2);color:var(--yellow)">1</div>
+              <div style="flex:1"><div style="font-weight:600;font-size:14px">Rent</div><div style="font-size:12px;color:var(--text3)">Bills • Feb 1</div></div>
+              <div style="font-family:'Syne',sans-serif;font-weight:700">₹12,000</div>
+            </div>
+            <div class="top-expense">
+              <div class="rank-badge" style="background:rgba(200,200,200,0.15);color:var(--text2)">2</div>
+              <div style="flex:1"><div style="font-weight:600;font-size:14px">Grocery Month</div><div style="font-size:12px;color:var(--text3)">Shopping • Feb 5</div></div>
+              <div style="font-family:'Syne',sans-serif;font-weight:700">₹4,800</div>
+            </div>
+            <div class="top-expense">
+              <div class="rank-badge" style="background:rgba(205,127,50,0.15);color:#cd7f32">3</div>
+              <div style="flex:1"><div style="font-weight:600;font-size:14px">Electricity + Internet</div><div style="font-size:12px;color:var(--text3)">Bills • Feb 10</div></div>
+              <div style="font-family:'Syne',sans-serif;font-weight:700">₹2,548</div>
+            </div>
+            <div class="top-expense">
+              <div class="rank-badge" style="background:var(--bg3);color:var(--text3)">4</div>
+              <div style="flex:1"><div style="font-weight:600;font-size:14px">Weekend Dining</div><div style="font-size:12px;color:var(--text3)">Food • Feb 15</div></div>
+              <div style="font-family:'Syne',sans-serif;font-weight:700">₹2,100</div>
+            </div>
+            <div class="top-expense">
+              <div class="rank-badge" style="background:var(--bg3);color:var(--text3)">5</div>
+              <div style="flex:1"><div style="font-weight:600;font-size:14px">Doctor Visit</div><div style="font-size:12px;color:var(--text3)">Health • Feb 8</div></div>
+              <div style="font-family:'Syne',sans-serif;font-weight:700">₹1,500</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Month Comparison -->
+      <div class="card animate-in">
+        <div class="card-header">
+          <div class="card-title">6-Month Comparison</div>
+          <a href="analytics.html" class="btn btn-outline btn-sm">Full Analytics</a>
+        </div>
+        <div style="height:180px">
+          <canvas id="compareChart"></canvas>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="{% static 'js/app.js' %}"></script>
+<script>
+  document.getElementById('sidebar-mount').innerHTML = renderSidebar('monthly-report');
+  document.getElementById('topbar-mount').innerHTML = renderTopbar('Monthly Report');
+
+  let currentMonth = new Date(2026, 1);
+
+  function updateMonthDisplay() {
+    const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    document.getElementById('month-display').textContent = months[currentMonth.getMonth()] + ' ' + currentMonth.getFullYear();
+  }
+
+  function prevMonth() { currentMonth.setMonth(currentMonth.getMonth()-1); updateMonthDisplay(); }
+  function nextMonth() { currentMonth.setMonth(currentMonth.getMonth()+1); updateMonthDisplay(); }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    initTheme();
+
+    const cg = { grid: 'rgba(255,255,255,0.05)', text: '#9090b0' };
+    Chart.defaults.font.family = "'DM Sans', sans-serif";
+
+    // Daily bar
+    const days = Array.from({length:21}, (_,i)=>`Feb ${i+1}`);
+    const vals = [820,1200,450,2100,680,1850,0,3200,1100,780,1450,0,2800,920,1640,500,1200,2400,1800,650,2150];
+
+    new Chart(document.getElementById('barChart'), {
+      type: 'bar',
+      data: {
+        labels: days,
+        datasets: [{ label:'Daily Spend', data: vals, backgroundColor:'rgba(124,106,247,0.7)', borderRadius:4, borderSkipped:false }]
+      },
+      options: {
+        responsive:true, maintainAspectRatio:false,
+        plugins:{ legend:{display:false} },
+        scales:{
+          y:{ grid:{color:cg.grid}, ticks:{color:cg.text,callback:v=>'₹'+v.toLocaleString()} },
+          x:{ grid:{display:false}, ticks:{color:cg.text, maxTicksLimit:10} }
+        }
+      }
+    });
+
+    // Category doughnut
+    new Chart(document.getElementById('catChart'), {
+      type: 'doughnut',
+      data: {
+        labels:['Food','Travel','Bills','Health','Entertainment'],
+        datasets:[{ data:[11200,6400,8970,3850,4400], backgroundColor:['#f0a05a','#5a9af0','#f05a7e','#22d3a5','#a594ff'], borderWidth:3, borderColor:'var(--card)', cutout:'65%' }]
+      },
+      options:{ responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}} }
+    });
+
+    // Month comparison
+    new Chart(document.getElementById('compareChart'), {
+      type: 'bar',
+      data: {
+        labels: ['Sep','Oct','Nov','Dec','Jan','Feb'],
+        datasets: [
+          { label:'Spent', data:[31200,34500,29800,42000,38000,34820], backgroundColor:'rgba(124,106,247,0.7)', borderRadius:4, borderSkipped:false },
+          { label:'Budget', data:[45000,45000,45000,50000,50000,51000], backgroundColor:'rgba(34,211,165,0.2)', borderRadius:4, borderSkipped:false }
+        ]
+      },
+      options:{
+        responsive:true,maintainAspectRatio:false,
+        plugins:{ legend:{ labels:{color:cg.text,font:{size:12}} } },
+        scales:{
+          y:{ grid:{color:cg.grid}, ticks:{color:cg.text,callback:v=>'₹'+v.toLocaleString()} },
+          x:{ grid:{display:false}, ticks:{color:cg.text} }
+        }
+      }
+    });
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,236 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Budget — SpendWise</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+  <style>
+    .budget-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      transition: all var(--transition);
+    }
+    .budget-card:hover { border-color: var(--border2); }
+    .big-budget-ring {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 32px;
+      position: relative;
+    }
+    .ring-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; }
+    .budget-row-item {
+      display: flex; align-items: center; gap: 14px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .budget-row-item:last-child { border-bottom: none; }
+    .budget-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+    .budget-meta { flex: 1; min-width: 0; }
+    .budget-name { font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+    .budget-numbers { display: flex; justify-content: space-between; font-size: 12px; color: var(--text3); margin-bottom: 6px; }
+    .budget-input-wrap { display: flex; align-items: center; gap: 8px; }
+    .budget-amount-input {
+      width: 110px; padding: 6px 10px;
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 8px; color: var(--text);
+      font-family: 'Syne', sans-serif; font-weight: 700;
+      font-size: 14px; text-align: right; outline: none;
+      transition: border-color var(--transition);
+    }
+    .budget-amount-input:focus { border-color: var(--accent); }
+    .over-limit { color: var(--red) !important; }
+    .warning-limit { color: var(--orange) !important; }
+    .safe-limit { color: var(--green) !important; }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <div id="sidebar-mount"></div>
+  <main class="main">
+    <div id="topbar-mount"></div>
+    <div class="page-content">
+
+      <div class="section-header mb-24">
+        <div>
+          <div class="section-title">Budget Management</div>
+          <div style="font-size:13px;color:var(--text3)">February 2026</div>
+        </div>
+        <div style="display:flex;gap:10px">
+          <select class="form-control" style="max-width:160px">
+            <option>February 2026</option>
+            <option>January 2026</option>
+            <option>December 2025</option>
+          </select>
+          <button onclick="saveBudgets()" class="btn btn-primary">💾 Save Changes</button>
+        </div>
+      </div>
+
+      <!-- Alerts -->
+      <div id="alerts-container" class="mb-16"></div>
+
+      <div class="grid-2 mb-24">
+        <!-- Overall Budget Ring -->
+        <div class="budget-card animate-in">
+          <div class="card-header">
+            <div class="card-title">Overall Budget</div>
+            <span style="font-size:13px;color:var(--text3)">Feb 2026</span>
+          </div>
+          <div class="big-budget-ring">
+            <svg width="200" height="200" style="transform:rotate(-90deg)">
+              <circle cx="100" cy="100" r="80" fill="none" stroke="var(--bg3)" stroke-width="14" />
+              <circle cx="100" cy="100" r="80" fill="none" stroke="url(#grad)" stroke-width="14"
+                stroke-linecap="round"
+                stroke-dasharray="502" stroke-dashoffset="161" id="ring-circle" />
+              <defs>
+                <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#7c6af7"/>
+                  <stop offset="100%" stop-color="#22d3a5"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="ring-text">
+              <div style="font-family:'Syne',sans-serif;font-size:28px;font-weight:800">68%</div>
+              <div style="font-size:12px;color:var(--text3)">Used</div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-top:8px">
+            <div style="text-align:center">
+              <div style="color:var(--text3);margin-bottom:2px">Total Budget</div>
+              <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:18px">₹51,000</div>
+            </div>
+            <div style="text-align:center">
+              <div style="color:var(--text3);margin-bottom:2px">Spent</div>
+              <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:18px;color:var(--accent2)">₹34,820</div>
+            </div>
+            <div style="text-align:center">
+              <div style="color:var(--text3);margin-bottom:2px">Remaining</div>
+              <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:18px;color:var(--green)">₹16,180</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tips -->
+        <div class="budget-card animate-in">
+          <div class="card-header">
+            <div class="card-title">💡 Budget Tips</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div style="padding:12px;background:var(--orange-bg);border:1px solid rgba(240,160,90,0.2);border-radius:10px;font-size:13px;color:var(--orange)">
+              🍔 <strong>Food</strong> is 93% used — avoid dining out this week.
+            </div>
+            <div style="padding:12px;background:var(--red-bg);border:1px solid rgba(240,90,126,0.2);border-radius:10px;font-size:13px;color:var(--red)">
+              🎬 <strong>Entertainment</strong> at 73% — consider pausing a subscription.
+            </div>
+            <div style="padding:12px;background:var(--green-bg);border:1px solid rgba(34,211,165,0.2);border-radius:10px;font-size:13px;color:var(--green)">
+              ✅ <strong>Health</strong> budget well managed at 48%.
+            </div>
+            <div style="padding:12px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;font-size:13px;color:var(--text2)">
+              📊 You typically overspend on Food in the last week. Plan ahead!
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Category Budgets -->
+      <div class="budget-card animate-in">
+        <div class="card-header">
+          <div class="card-title">Category Budgets</div>
+          <span style="font-size:13px;color:var(--text3)">Adjust limits per category</span>
+        </div>
+
+        <div id="budget-list"></div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="{% static 'js/app.js' %}"></script>
+<script>
+  document.getElementById('sidebar-mount').innerHTML = renderSidebar('budget');
+  document.getElementById('topbar-mount').innerHTML = renderTopbar('Budget');
+
+  const budgets = [
+    { name:'Food', emoji:'🍔', color:'#f0a05a', bg:'var(--orange-bg)', spent:11200, limit:12000 },
+    { name:'Travel', emoji:'🚌', color:'#5a9af0', bg:'var(--blue-bg)', spent:6400, limit:10000 },
+    { name:'Bills', emoji:'💡', color:'#f05a7e', bg:'var(--red-bg)', spent:8970, limit:15000 },
+    { name:'Health', emoji:'💊', color:'#22d3a5', bg:'var(--green-bg)', spent:3850, limit:8000 },
+    { name:'Shopping', emoji:'🛍️', color:'#f0d85a', bg:'var(--yellow-bg)', spent:2400, limit:5000 },
+    { name:'Entertainment', emoji:'🎬', color:'#a594ff', bg:'rgba(124,106,247,0.1)', spent:4400, limit:6000 },
+  ];
+
+  function getPct(spent, limit) { return Math.min(100, Math.round(spent/limit*100)); }
+
+  function getStatusColor(pct) {
+    if (pct >= 90) return 'var(--red)';
+    if (pct >= 70) return 'var(--orange)';
+    return 'var(--green)';
+  }
+
+  function renderBudgets() {
+    const container = document.getElementById('budget-list');
+    const alerts = [];
+
+    container.innerHTML = budgets.map((b, i) => {
+      const pct = getPct(b.spent, b.limit);
+      const statusColor = getStatusColor(pct);
+      const remaining = b.limit - b.spent;
+      const isOver = remaining < 0;
+
+      if (pct >= 90) alerts.push({ name: b.name, pct, isOver });
+
+      return `
+        <div class="budget-row-item">
+          <div class="budget-icon" style="background:${b.bg}">${b.emoji}</div>
+          <div class="budget-meta">
+            <div class="budget-name">${b.name}</div>
+            <div class="progress-bar">
+              <div class="progress-fill" style="width:${pct}%;background:${statusColor};transition:width 0.6s ease"></div>
+            </div>
+            <div class="budget-numbers">
+              <span>₹${b.spent.toLocaleString()} spent</span>
+              <span style="color:${statusColor};font-weight:700">${pct}%</span>
+              <span style="${isOver?'color:var(--red)':''}">
+                ${isOver ? '⚠ Over by ₹'+Math.abs(remaining).toLocaleString() : '₹'+remaining.toLocaleString()+' left'}
+              </span>
+            </div>
+          </div>
+          <div class="budget-input-wrap">
+            <span style="font-size:13px;color:var(--text3)">₹</span>
+            <input type="number" class="budget-amount-input" value="${b.limit}" min="0"
+              onchange="updateLimit(${i},this.value)" id="limit-${i}" />
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // Render alerts
+    const alertsContainer = document.getElementById('alerts-container');
+    if (alerts.length) {
+      alertsContainer.innerHTML = alerts.map(a =>
+        a.isOver
+          ? `<div class="alert alert-danger mb-8">🚨 ${a.name} budget is exceeded! Consider adjusting your limit.</div>`
+          : `<div class="alert alert-warning mb-8">⚠️ ${a.name} is at ${a.pct}% of budget. You're running low!</div>`
+      ).join('');
+    } else {
+      alertsContainer.innerHTML = '<div class="alert alert-success">✅ All category budgets are within safe limits.</div>';
+    }
+  }
+
+  function updateLimit(i, val) {
+    budgets[i].limit = parseInt(val) || 0;
+    renderBudgets();
+  }
+
+  function saveBudgets() {
+    showToast('Budget saved successfully!', 'success');
+  }
+
+  document.addEventListener('DOMContentLoaded', () => { initTheme(); renderBudgets(); });
+</script>
+</body>
+</html>
